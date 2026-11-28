@@ -14,3 +14,5 @@ privacy:
 ---
 
 A home screen that keeps the same order on every device you use. When you unfold, the cover screen carries over as one half of the inner screen, so nothing moves out from under your thumb.
+
+It comes with ten ready-made looks. Save your own as a theme file to share it, or find more in the [Themes](/themes/) gallery.

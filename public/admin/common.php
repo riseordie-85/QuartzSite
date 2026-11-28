@@ -1,12 +1,18 @@
 <?php
-// Shared by the Extras admin page (index.php) and the font converter's
-// endpoint (convert.php): paths, the catalog, and file checks.
+// Shared by the admin page (index.php, with its sections extras.php and
+// themes.php) and the font converter's endpoint (convert.php): config, the
+// catalogs, file checks and previews.
 
 declare(strict_types=1);
 
-const EXTRAS_DIR = __DIR__ . '/..';
+// QuartzInk extras: wallpapers, overlays and fonts (/extras/)
+const EXTRAS_DIR = __DIR__ . '/../extras';
 const FILES_DIR = EXTRAS_DIR . '/files';
 const CATALOG_PATH = EXTRAS_DIR . '/catalog.json';
+// Quartz Launcher themes (/themes/)
+const THEMES_DIR = __DIR__ . '/../themes';
+const THEME_FILES_DIR = THEMES_DIR . '/files';
+const THEME_CATALOG_PATH = THEMES_DIR . '/catalog.json';
 const CONFIG_PATH = __DIR__ . '/config.php';
 const THROTTLE_PATH = __DIR__ . '/.login-throttle.json';
 const PREVIEW_WIDTH = 360;
@@ -41,41 +47,61 @@ function github_token(): ?string
     return !empty(config()['github_token']) ? (string)config()['github_token'] : null;
 }
 
-function empty_catalog(): array
+// ---- Catalogs ----------------------------------------------------------------
+//
+// Each gallery is one JSON file: {format, version, updated, items}. The public
+// pages (and QuartzInk dashboards) read it in the browser.
+
+function empty_catalog_of(string $format): array
 {
-    return ['format' => 'quartzink-extras', 'version' => 1, 'updated' => gmdate('c'), 'items' => []];
+    return ['format' => $format, 'version' => 1, 'updated' => gmdate('c'), 'items' => []];
 }
 
-function read_catalog(): array
+function read_catalog_at(string $path, string $format): array
 {
-    if (!is_file(CATALOG_PATH)) {
-        return empty_catalog();
+    if (!is_file($path)) {
+        return empty_catalog_of($format);
     }
-    $data = json_decode((string)file_get_contents(CATALOG_PATH), true);
-    return is_array($data) && isset($data['items']) && is_array($data['items']) ? $data : empty_catalog();
+    $data = json_decode((string)file_get_contents($path), true);
+    return is_array($data) && isset($data['items']) && is_array($data['items']) ? $data : empty_catalog_of($format);
 }
 
-// Runs $change on the catalog under a lock and writes it back in one step, so
+// Runs $change on a catalog under a lock and writes it back in one step, so
 // a reader never sees half a file and two uploads never lose each other.
-function update_catalog(callable $change): void
+function update_catalog_at(string $path, string $format, callable $change): void
 {
-    $lock = fopen(CATALOG_PATH . '.lock', 'c');
+    $dir = dirname($path);
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+        throw new RuntimeException('Could not create the catalog folder.');
+    }
+    $lock = fopen($path . '.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX)) {
         throw new RuntimeException('Could not lock the catalog.');
     }
     try {
-        $catalog = read_catalog();
+        $catalog = read_catalog_at($path, $format);
         $catalog['items'] = array_values($change($catalog['items']));
         $catalog['updated'] = gmdate('c');
-        $tmp = CATALOG_PATH . '.tmp';
+        $tmp = $path . '.tmp';
         $json = json_encode($catalog, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($json === false || file_put_contents($tmp, $json . "\n") === false || !rename($tmp, CATALOG_PATH)) {
+        if ($json === false || file_put_contents($tmp, $json . "\n") === false || !rename($tmp, $path)) {
             throw new RuntimeException('Could not save the catalog.');
         }
     } finally {
         flock($lock, LOCK_UN);
         fclose($lock);
     }
+}
+
+// The QuartzInk extras catalog (/extras/catalog.json)
+function read_catalog(): array
+{
+    return read_catalog_at(CATALOG_PATH, 'quartzink-extras');
+}
+
+function update_catalog(callable $change): void
+{
+    update_catalog_at(CATALOG_PATH, 'quartzink-extras', $change);
 }
 
 // Names the device and the web can both use: letters, numbers, space, - _ ( ) .
@@ -92,13 +118,13 @@ function ext_of(string $name): string
     return strtolower(pathinfo($name, PATHINFO_EXTENSION));
 }
 
-function ensure_files_dir(): void
+function ensure_files_dir(string $dir = FILES_DIR): void
 {
-    if (!is_dir(FILES_DIR) && !mkdir(FILES_DIR, 0755, true)) {
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
         throw new RuntimeException('Could not create the files folder.');
     }
     // Uploaded files are only ever downloaded, never run.
-    $guard = FILES_DIR . '/.htaccess';
+    $guard = $dir . '/.htaccess';
     if (!is_file($guard)) {
         file_put_contents($guard, "Options -Indexes -ExecCGI\n<FilesMatch \"\\.(php[0-9]?|phtml|phar|pl|py|cgi|sh|html?|svg|js)$\">\n  Require all denied\n</FilesMatch>\n");
     }
@@ -240,4 +266,159 @@ function finish_conversion(string $id, string $job, string $state, string $messa
         $conversions[$id] = ['job' => $job, 'state' => $state, 'at' => time(), 'message' => $message];
         return true;
     });
+}
+
+// ---- Admin page helpers -------------------------------------------------------
+
+function h(?string $s): string
+{
+    return htmlspecialchars($s ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+function flash(string $message, bool $error = false): void
+{
+    $_SESSION['flash'] = ['message' => $message, 'error' => $error];
+}
+
+// Back to the admin page, on the section that was being worked on.
+function redirect_self(): void
+{
+    $section = (string)($_POST['section'] ?? $_GET['section'] ?? '');
+    header('Location: /admin/' . (preg_match('/^[a-z]+$/', $section) ? '?section=' . $section : ''), true, 303);
+    exit;
+}
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    }
+    return $_SESSION['csrf'];
+}
+
+function check_csrf(): void
+{
+    if (!hash_equals($_SESSION['csrf'] ?? '', (string)($_POST['csrf'] ?? ''))) {
+        http_response_code(400);
+        exit('The form expired. Go back and try again.');
+    }
+}
+
+// ---- Login ------------------------------------------------------------------
+
+// Slows password guessing: after 5 wrong tries from one address, 15 minutes off.
+function throttle_read(): array
+{
+    $data = is_file(THROTTLE_PATH) ? json_decode((string)file_get_contents(THROTTLE_PATH), true) : null;
+    return is_array($data) ? $data : [];
+}
+
+function login_blocked(string $ip): bool
+{
+    $entry = throttle_read()[$ip] ?? null;
+    return $entry && $entry['count'] >= 5 && time() - $entry['time'] < 900;
+}
+
+function note_login_failure(string $ip): void
+{
+    $data = throttle_read();
+    foreach ($data as $key => $entry) {
+        if (time() - $entry['time'] >= 900) {
+            unset($data[$key]);
+        }
+    }
+    $count = ($data[$ip]['count'] ?? 0) + 1;
+    $data[$ip] = ['count' => $count, 'time' => time()];
+    file_put_contents(THROTTLE_PATH, json_encode($data), LOCK_EX);
+}
+
+// ---- Uploads and previews ----------------------------------------------------
+
+function slugify(string $text): string
+{
+    $slug = strtolower(trim((string)preg_replace('/[^A-Za-z0-9]+/', '-', $text), '-'));
+    return $slug !== '' ? substr($slug, 0, 48) : 'item';
+}
+
+function load_image(string $path)
+{
+    $info = @getimagesize($path);
+    if (!$info) {
+        return null;
+    }
+    switch ($info[2]) {
+        case IMAGETYPE_JPEG:
+            return @imagecreatefromjpeg($path) ?: null;
+        case IMAGETYPE_PNG:
+            return @imagecreatefrompng($path) ?: null;
+        case IMAGETYPE_WEBP:
+            return function_exists('imagecreatefromwebp') ? (@imagecreatefromwebp($path) ?: null) : null;
+        case IMAGETYPE_BMP:
+            return function_exists('imagecreatefrombmp') ? (@imagecreatefrombmp($path) ?: null) : null;
+    }
+    return null;
+}
+
+// A small preview for the gallery. Overlays keep their transparency (PNG);
+// wallpapers become a JPEG. Returns the preview's file name, or null.
+function make_image_preview(string $src, string $dir, bool $keepAlpha, int $width = PREVIEW_WIDTH, ?string $name = null): ?string
+{
+    if (!function_exists('imagecreatetruecolor')) {
+        return null;
+    }
+    $image = load_image($src);
+    if (!$image) {
+        return null;
+    }
+    $w = imagesx($image);
+    $h = imagesy($image);
+    $pw = min($width, $w);
+    $ph = max(1, (int)round($h * $pw / $w));
+    $preview = imagecreatetruecolor($pw, $ph);
+    if ($keepAlpha) {
+        imagealphablending($preview, false);
+        imagesavealpha($preview, true);
+        imagefill($preview, 0, 0, imagecolorallocatealpha($preview, 0, 0, 0, 127));
+    }
+    imagecopyresampled($preview, $image, 0, 0, 0, 0, $pw, $ph, $w, $h);
+    $name = $name ?? ($keepAlpha ? 'preview.png' : 'preview.jpg');
+    $ok = $keepAlpha ? imagepng($preview, $dir . '/' . $name, 9) : imagejpeg($preview, $dir . '/' . $name, 82);
+    imagedestroy($image);
+    imagedestroy($preview);
+    return $ok ? $name : null;
+}
+
+// Files arrive as name[] lists; this turns them into one entry per file.
+function uploaded_files(string $field): array
+{
+    $files = [];
+    $raw = $_FILES[$field] ?? null;
+    if (!$raw || !is_array($raw['name'])) {
+        return $files;
+    }
+    foreach ($raw['name'] as $i => $name) {
+        if (($raw['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        $files[] = [
+            'name' => (string)$name,
+            'tmp' => (string)$raw['tmp_name'][$i],
+            'size' => (int)$raw['size'][$i],
+            'error' => (int)$raw['error'][$i],
+        ];
+    }
+    return $files;
+}
+
+function upload_error_text(int $code): string
+{
+    switch ($code) {
+        case UPLOAD_ERR_INI_SIZE:
+        case UPLOAD_ERR_FORM_SIZE:
+            return 'is larger than the server allows';
+        case UPLOAD_ERR_PARTIAL:
+            return 'only partly arrived';
+        default:
+            return 'could not be uploaded (error ' . $code . ')';
+    }
 }

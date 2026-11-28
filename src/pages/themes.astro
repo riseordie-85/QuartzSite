@@ -1,0 +1,231 @@
+---
+// Themes for Quartz Launcher. Like the Extras, the list isn't part of the
+// build: the admin page (/admin/, Launcher themes) keeps /themes/catalog.json
+// on the server, and this page reads it in the browser, so new themes show up
+// without a deploy.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Themes" description="Free themes for Quartz Launcher: a whole look in one file." stone="blue">
+  <section class="wrap themes">
+    <div class="themes__head">
+      <h1>Themes</h1>
+      <p class="lede">
+        Free looks for <a href="/launcher/">Quartz Launcher</a>. A theme changes the dock, icons, wallpaper, fonts and
+        widget colors in one go. Your apps, layout and widgets stay where they are.
+      </p>
+      <ol class="how">
+        <li>Download a theme on your phone.</li>
+        <li>In Quartz, open <strong>Settings › Themes</strong> and tap <strong>Load a theme</strong>.</li>
+        <li>Pick the file from Downloads. Quartz shows its name before anything changes.</li>
+      </ol>
+    </div>
+
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <p class="muted empty" id="empty" hidden></p>
+  </section>
+</Base>
+
+<script>
+  type Shot = { url: string; width: number; height: number };
+  type Theme = {
+    id: string;
+    name: string;
+    description?: string;
+    credit?: string;
+    creditUrl?: string;
+    added: string;
+    updated?: string;
+    file: { name: string; url: string; size: number };
+    shots: Shot[];
+    wallpaper?: string | null;
+    wall?: { kind?: string; solid?: string | null; colors?: string[]; angle?: number };
+    palette?: string[];
+    fonts?: string[];
+  };
+
+  const catalogUrl = new URL('/themes/catalog.json', location.href);
+  const hex = /^#[0-9a-f]{6}$/i;
+
+  function el(tag: string, cls?: string, text?: string) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function sizeText(bytes: number) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+
+  // A theme with no photo or screenshot is drawn from its wallpaper's colors
+  function wallBackground(theme: Theme) {
+    const wall = theme.wall || {};
+    const colors = (wall.colors || []).filter((c) => hex.test(c));
+    if (wall.kind === 'SOLID' && wall.solid && hex.test(wall.solid)) return wall.solid;
+    if (colors.length >= 2) return `linear-gradient(${Number(wall.angle) || 135}deg, ${colors.join(', ')})`;
+    return colors[0] || 'var(--smoky-raised)';
+  }
+
+  function card(theme: Theme) {
+    const article = el('article', 'card');
+    const frame = el('div', 'card__frame');
+    const pictures: string[] = theme.shots.length
+      ? theme.shots.map((s) => s.url)
+      : theme.wallpaper
+        ? [theme.wallpaper]
+        : [];
+    if (pictures.length) {
+      const img = el('img') as HTMLImageElement;
+      img.src = new URL(pictures[0], catalogUrl).href;
+      img.alt = theme.shots.length ? `${theme.name} on a home screen` : `${theme.name}'s wallpaper`;
+      img.loading = 'lazy';
+      if (!theme.shots.length) img.className = 'wall';
+      frame.appendChild(img);
+      if (pictures.length > 1) {
+        const dots = el('div', 'card__dots');
+        pictures.forEach((url, i) => {
+          const dot = el('button') as HTMLButtonElement;
+          dot.type = 'button';
+          dot.setAttribute('aria-label', `Screenshot ${i + 1} of ${pictures.length}`);
+          dot.setAttribute('aria-pressed', String(i === 0));
+          dot.addEventListener('click', () => {
+            img.src = new URL(url, catalogUrl).href;
+            for (const other of dots.children) other.setAttribute('aria-pressed', String(other === dot));
+          });
+          dots.appendChild(dot);
+        });
+        frame.appendChild(dots);
+      }
+    } else {
+      frame.style.background = wallBackground(theme);
+    }
+    article.appendChild(frame);
+
+    const body = el('div', 'card__body');
+    const title = el('div', 'card__title');
+    title.appendChild(el('h3', '', theme.name));
+    const swatches = (theme.palette || []).filter((c) => hex.test(c));
+    if (swatches.length) {
+      const row = el('span', 'card__swatches');
+      row.setAttribute('aria-hidden', 'true');
+      for (const c of swatches) {
+        const dot = el('i');
+        dot.style.background = c;
+        row.appendChild(dot);
+      }
+      title.appendChild(row);
+    }
+    body.appendChild(title);
+
+    if (theme.credit) {
+      const credit = el('p', 'card__credit');
+      credit.append('By ');
+      if (theme.creditUrl && /^https?:\/\//i.test(theme.creditUrl)) {
+        const a = el('a', '', theme.credit) as HTMLAnchorElement;
+        a.href = theme.creditUrl;
+        a.rel = 'noopener';
+        credit.appendChild(a);
+      } else {
+        credit.append(theme.credit);
+      }
+      body.appendChild(credit);
+    }
+    if (theme.description) body.appendChild(el('p', 'card__desc', theme.description));
+    if (theme.fonts && theme.fonts.length) {
+      body.appendChild(el('p', 'card__meta', (theme.fonts.length === 1 ? 'Font: ' : 'Fonts: ') + theme.fonts.join(', ')));
+    }
+
+    const download = el('a', 'card__download') as HTMLAnchorElement;
+    download.href = new URL(theme.file.url, catalogUrl).href;
+    download.download = theme.file.name;
+    download.append(el('span', '', 'Download'), el('span', 'card__size', sizeText(theme.file.size)));
+    body.appendChild(download);
+    article.appendChild(body);
+    return article;
+  }
+
+  async function load() {
+    const grid = document.getElementById('grid')!;
+    const empty = document.getElementById('empty')!;
+    try {
+      const response = await fetch(catalogUrl, { cache: 'no-cache' });
+      let themes: Theme[] = [];
+      if (response.status !== 404) {
+        if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
+        themes = (await response.json()).items || [];
+      }
+      grid.replaceChildren(...themes.map(card));
+      empty.hidden = themes.length > 0;
+      empty.textContent = 'No themes yet. Check back soon.';
+    } catch (error) {
+      empty.hidden = false;
+      empty.textContent = 'The themes could not load (' + (error as Error).message + '). Try again in a moment.';
+    }
+  }
+  load();
+</script>
+
+<style is:global>
+  /* Global so the cards built in the browser get them; everything sits under .themes. */
+  .themes { padding-block: clamp(2rem, 6vw, 4rem) clamp(3.5rem, 8vw, 6rem); }
+  .themes__head { max-width: 44rem; margin-bottom: 2.25rem; }
+  .themes h1 { font-size: var(--step-5); }
+  .themes .lede { margin-top: 1rem; color: var(--muted); font-size: var(--step-1); }
+  .themes .how { margin: 1.25rem 0 0; padding-left: 1.25rem; color: var(--muted); display: grid; gap: 0.2rem; }
+  .themes .how strong { color: var(--text); font-weight: 480; }
+
+  .themes .grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .themes .empty { padding: 2rem 0; }
+
+  .themes .card {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background: var(--smoky-raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+  }
+  .themes .card__frame { position: relative; aspect-ratio: 9 / 16; background: var(--smoky-deep); }
+  .themes .card__frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .themes .card__frame img.wall { object-fit: cover; }
+  .themes .card__dots {
+    position: absolute;
+    inset: auto 0 0.75rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .themes .card__dots button {
+    width: 0.6rem;
+    height: 0.6rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.45);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+    cursor: pointer;
+  }
+  .themes .card__dots button[aria-pressed='true'] { background: #fff; width: 1.3rem; border-radius: 99px; }
+  .themes .card__body { padding: 1rem 1.15rem 1.15rem; display: grid; gap: 0.35rem; flex: 1; align-content: start; }
+  .themes .card__title { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .themes .card__swatches { display: inline-flex; gap: 0.2rem; flex-shrink: 0; }
+  .themes .card__swatches i { width: 0.85rem; height: 0.85rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+  .themes .card__credit, .themes .card__meta { color: var(--muted); font-size: var(--step--1); }
+  .themes .card__desc { font-size: var(--step--1); white-space: pre-line; }
+  .themes .card__download {
+    margin-top: 0.6rem;
+    justify-self: start;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: var(--stone);
+    color: var(--smoky-deep);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .themes .card__download:hover { filter: brightness(1.08); }
+  .themes .card__size { font-size: var(--step--1); opacity: 0.75; font-weight: 400; }
+</style>

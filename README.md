@@ -1,6 +1,6 @@
 # Quartz site
 
-The homepage for the Quartz apps. It's built with [Astro](https://astro.build), which turns Markdown files and templates into a plain HTML site. The pages are plain HTML. The one exception is the Extras upload page (see below), a single PHP file with no database.
+The homepage for the Quartz apps. It's built with [Astro](https://astro.build), which turns Markdown files and templates into a plain HTML site. The pages are plain HTML. The one exception is the admin page (see below): a few PHP files under `public/admin/`, with no database.
 
 ## Astro in five minutes
 
@@ -98,21 +98,49 @@ jobs:
             -d '{"event_type":"app-released"}'
 ```
 
+## The admin page (/admin/)
+
+Everything the site keeps on the server rather than in this repo is managed at **`/admin/`**: one password, two
+sections, **Launcher themes** and **QuartzInk extras**. Additions show up on the site straight away; there's no deploy.
+
+- **Password:** the repository secret `EXTRAS_ADMIN_PASSWORD` (Settings > Secrets and variables > Actions), then run the
+  deploy. Only a hash of it is sent to the server. To change it, update the secret and deploy again. (The old address,
+  `/extras/admin/`, sends you to the new one.)
+- **Sizes:** up to 24 MB per file (`public/admin/.user.ini`).
+- **Backups:** uploads live in `/extras/files/` + `/extras/catalog.json` and `/themes/files/` + `/themes/catalog.json`
+  on the server. The deploy never touches them, so download a copy of those folders now and then.
+
+## Themes for Quartz Launcher (/themes/)
+
+`/themes/` is a gallery of free themes for Quartz Launcher. Each one is the file Quartz saves under
+**Settings > Themes > Save your look as a theme** (`quartz-launcher-theme`, plain JSON with its photo and fonts inside).
+Visitors download it and load it in Quartz under **Settings > Themes > Load a theme**.
+
+In **/admin/ > Launcher themes**, choose the theme file and press Add theme. Everything else is optional:
+
+- **Name:** leave it empty to use the name in the file. Renaming a theme later renames it inside the file too.
+- **Description:** a few lines about it, shown on its card (line breaks are kept).
+- **Credit** and a link.
+- **Screenshots:** up to six, made into 720-wide JPEGs. The first leads on the card; visitors can flip through the
+  rest. Without any, the card shows the theme's wallpaper photo, or its gradient colors.
+- The card also shows a few of the theme's colors and the fonts it uses, read from the file.
+
+Each theme can be edited (new text, a new theme file, new screenshots), moved up or down (the site shows them in this
+order) or deleted. `src/pages/themes.astro` reads `/themes/catalog.json` in the browser; `public/themes/.htaccess`
+lets other pages (later, the launcher itself) read it and makes theme files download rather than open.
+
 ## Extras: wallpapers, overlays and fonts for QuartzInk
 
 `/extras/` is a gallery of wallpapers, overlays and fonts for QuartzInk e-readers. The reader's own web dashboard
 (**Extras** at `http://quartzink.local`) reads the same list and installs items onto the device.
 
-You add things at **`/extras/admin/`**, a password-protected upload page. Pick the type, give it a name and a credit,
+You add things at **`/admin/`** (QuartzInk extras), the password-protected admin page. Pick the type, give it a name and a credit,
 choose the file (or, for a font, all of its style files) and press Add. It shows up
 in the gallery and on every reader straight away; there's no deploy.
 
-- **Password:** add a repository secret named `EXTRAS_ADMIN_PASSWORD` (Settings > Secrets and variables > Actions),
-  then run the deploy. Only a hash of it is sent to the server. To change it, update the secret and deploy again.
 - **Where things live:** uploads go to `/extras/files/` and the list to `/extras/catalog.json` on the server. They are
   not in this repo, and the deploy never touches them, so download a copy of that folder now and then as a backup.
 - **Previews** are made on upload: a small JPEG for wallpapers, a PNG for overlays and a sample image for fonts.
-- **Sizes:** the upload page accepts up to 24 MB per file (`public/extras/admin/.user.ini`).
 - **Overlays** made at 480 × 800 fit the X4, X4 Pro and Picco and stretch to the X3.
 - **Fonts for the X3:** the X4 Pro and Picco load TTF/OTF fonts, but the X3 needs `.cpfont` files. When you add a
   TTF/OTF font, the page asks GitHub to run `.github/workflows/convert-fonts.yml`, which uses QuartzInk's own converter

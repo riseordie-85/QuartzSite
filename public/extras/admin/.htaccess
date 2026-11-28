@@ -1,7 +1,7 @@
+# The old home of the admin page, now at /admin/. Only the redirect is served;
+# anything the old page left on the server (its login counter, conversion list) stays private.
 Options -Indexes
 DirectoryIndex index.php
-# index.php is the admin page and convert.php the font converter's endpoint.
-# The shared code, password hash, login counter and conversion list are not pages.
-<FilesMatch "^(common\.php|config\.php|\.login-throttle\.json|conversions\.json(\.lock|\.tmp)?|\.user\.ini)$">
+<FilesMatch "^(?!index\.php$).*">
   Require all denied
 </FilesMatch>

@@ -1,5 +1,5 @@
 # Makes .cpfont versions of an Extras gallery font, for the X3.
-# The Extras admin page starts this (public/extras/admin/common.php,
+# The admin page starts this (public/admin/common.php,
 # start_conversion) when a TTF/OTF font is added or "Convert for the X3" is
 # pressed. See scripts/convert_extras_font.py.
 name: Convert an Extras font
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: Conversion job id (from the Extras admin page)
+        description: Conversion job id (from the admin page)
         required: true
 
 permissions:

@@ -10,7 +10,7 @@
 #                 (if the FTP account already starts in the subdomain folder, use ./)
 # Optional:
 #   RELEASES_TOKEN  a GitHub token that can read your app repos (needed if any are private)
-#   EXTRAS_ADMIN_PASSWORD  the password for /extras/admin/ (the upload page for
+#   EXTRAS_ADMIN_PASSWORD  the password for /admin/ (the upload page for Launcher themes and
 #                 QuartzInk wallpapers, overlays and fonts). Only its hash goes to the server.
 
 name: Build and deploy
@@ -42,7 +42,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Extras admin settings
+      - name: Admin settings
         # config.php holds the admin password's hash and the token that starts
         # font conversions. .htaccess keeps it from being served.
         env:
@@ -56,11 +56,11 @@ jobs:
                   $config["github_token"] = getenv("EXTRAS_GITHUB_TOKEN");
               }
               echo "<?php return ", var_export($config, true), ";\n";
-            ' > dist/extras/admin/config.php
-            echo "Wrote the Extras admin password hash."
+            ' > dist/admin/config.php
+            echo "Wrote the admin password hash."
             [ -n "$EXTRAS_GITHUB_TOKEN" ] && echo "Font conversion is on." || echo "No EXTRAS_GITHUB_TOKEN secret; fonts won't be converted for the X3."
           else
-            echo "No EXTRAS_ADMIN_PASSWORD secret; the Extras admin page stays locked."
+            echo "No EXTRAS_ADMIN_PASSWORD secret; the admin page stays locked."
           fi
 
       - name: Upload to GoDaddy

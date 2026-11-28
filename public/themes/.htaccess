@@ -1,0 +1,18 @@
+# The themes catalog and its files, kept on the server by /admin/ (not in the repo).
+# Readable from any page, so the launcher or another site can list them later.
+Options -Indexes
+<IfModule mod_headers.c>
+  <FilesMatch "\.(json|jpe?g)$">
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
+  <Files "catalog.json">
+    Header set Cache-Control "no-cache"
+  </Files>
+  # A theme file is saved, not shown in the browser
+  <FilesMatch "\.quartz-theme\.json$">
+    Header set Content-Disposition "attachment"
+  </FilesMatch>
+</IfModule>
+<FilesMatch "^catalog\.json\.(lock|tmp)$">
+  Require all denied
+</FilesMatch>

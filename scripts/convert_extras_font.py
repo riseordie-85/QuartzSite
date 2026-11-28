@@ -3,7 +3,7 @@
 
 Run by .github/workflows/convert-fonts.yml. The admin page starts the workflow
 with a job id; this script fetches the font's TTF/OTF files through
-/extras/admin/convert.php, runs QuartzInk's own converter
+/admin/convert.php, runs QuartzInk's own converter
 (lib/EpdFont/scripts/fontconvert_sdcard.py, the one that makes the
 downloadable reading fonts), and posts the .cpfont files back. Every request
 carries an HMAC of the job id keyed by the token, so convert.php knows the
@@ -39,7 +39,7 @@ FALLBACK = os.environ.get("FALLBACK", "")
 
 def endpoint() -> str:
     sig = hmac.new(TOKEN.encode(), JOB.encode(), hashlib.sha256).hexdigest()
-    return f"{SITE}/extras/admin/convert.php?" + urllib.parse.urlencode({"job": JOB, "sig": sig})
+    return f"{SITE}/admin/convert.php?" + urllib.parse.urlencode({"job": JOB, "sig": sig})
 
 
 def style_of(font: TTFont) -> str:
