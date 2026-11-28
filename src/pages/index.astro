@@ -284,13 +284,13 @@ const factoryApps = entries.map((e) => {
       <section class="pv-section pv-wrap pv-why" id="why" aria-labelledby="why-title">
         <div class="pv-why__side" data-reveal>
           <h2 id="why-title" class="pv-h2">Why Quartz</h2>
-          <svg class="pv-why__mark" viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="54" fill="none" stroke="url(#b-brass)" stroke-width="3" />
-            <circle cx="60" cy="60" r="46" fill="none" stroke="url(#b-brass)" stroke-width="1" stroke-dasharray="2 6" />
-            <polygon class="pv-brand__gem" points="60,26 89.4,43 89.4,77 60,94 30.6,77 30.6,43" />
-            <polygon points="60,26 89.4,43 60,60 30.6,43" fill="#fff" opacity="0.32" />
-            <polygon points="89.4,43 89.4,77 60,94 60,60" fill="#000" opacity="0.22" />
-          </svg>
+          <figure class="pv-tim">
+            <span class="pv-tim__ring">
+              <img src="/tim.webp" alt="An illustrated portrait of Tim in a green jacket" width="560" height="560" loading="lazy" decoding="async" />
+            </span>
+            <span class="pv-tim__slot" aria-hidden="true"><span></span></span>
+            <figcaption>Tim, maker of Quartz</figcaption>
+          </figure>
         </div>
         <div class="pv-why__text" data-reveal>
           <WhyQuartz />
@@ -996,7 +996,22 @@ const factoryApps = entries.map((e) => {
 
   /* Why Quartz */
   .pv-why { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 2rem 4rem; align-items: start; }
-  .pv-why__mark { width: 9rem; height: 9rem; margin-top: 2rem; filter: drop-shadow(0 0 24px color-mix(in oklab, var(--sep) 60%, transparent)); animation: pv-float 5s ease-in-out infinite; }
+  .pv-tim { position: relative; width: min(15rem, 100%); margin: 2rem 0 0; }
+  .pv-tim__ring {
+    display: block; aspect-ratio: 1; border-radius: 50%; padding: 7px;
+    background: conic-gradient(from 210deg, #FFF1C4, #E3BB68, #8A5E22, #E8C77C, #FFF1C4, #A9772F, #FFF1C4);
+    box-shadow: 0 0 0 1px rgb(255 241 196 / 0.5), 0 24px 60px -20px color-mix(in oklab, var(--sep) 70%, transparent);
+    transition: box-shadow 0.8s ease;
+  }
+  .pv-tim__ring img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 2px #3B2A10; }
+  .pv-tim__slot {
+    position: absolute; left: 4%; bottom: calc(8% + 2rem); display: grid; place-items: center;
+    width: 3.3rem; height: 3.3rem; border-radius: 50%;
+    background: radial-gradient(circle at 45% 40%, #1B1F33, #05060C 70%);
+    box-shadow: 0 0 0 4px #C99A45, 0 0 0 5px #FFF1C4, 0 10px 24px -8px rgb(0 0 0 / 0.8);
+  }
+  .pv-tim__slot span { width: 1.6rem; height: 1.85rem; background: linear-gradient(150deg, rgb(255 255 255 / 0.55), transparent 50%), var(--sep); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 8px var(--sep)); transition: background 0.7s; animation: pv-float 4s ease-in-out infinite; }
+  .pv-tim figcaption { margin-top: 0.9rem; text-align: center; color: var(--muted); font-size: 0.92rem; }
   .pv-why__text { max-width: 40rem; }
   .pv-why__text p { color: var(--muted); font-size: 1.15rem; line-height: 1.7; }
   .pv-why__text p:first-child { font-family: var(--display); font-weight: 600; color: var(--text); font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.3; }
@@ -1041,7 +1056,7 @@ const factoryApps = entries.map((e) => {
     .pv-app { grid-template-columns: 1fr; }
     .pv-app__stage { order: -1; }
     .pv-why { grid-template-columns: 1fr; }
-    .pv-why__mark { display: none; }
+    .pv-tim { width: 11rem; margin-top: 1.2rem; }
     .pv-promises { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 40rem) {
