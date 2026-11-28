@@ -66,7 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION = [];
                 session_destroy();
             } elseif ($section === 'themes') {
-                flash(themes_action($action));
+                $result = themes_action($action);
+                is_array($result) ? flash($result[0], false, $result[1]) : flash($result);
             } else {
                 switch ($action) {
                     case 'add':
@@ -130,6 +131,8 @@ unset($_SESSION['flash']);
     .note { color: var(--muted); font-size: 0.9rem; margin: 0.5rem 0 0; }
     .desc { margin: 0.4rem 0 0; white-space: pre-line; font-size: 0.95rem; }
     .flash { padding: 0.75rem 1rem; border-radius: 12px; margin-bottom: 1.25rem; background: rgb(142 209 168 / 0.15); border: 1px solid rgb(142 209 168 / 0.4); }
+    .flash.warn, .warn { background: rgb(242 198 109 / 0.12); border-color: rgb(242 198 109 / 0.45); }
+    p.warn { margin: 0.4rem 0 0; padding: 0.4rem 0.65rem; border-radius: 8px; border: 1px solid rgb(242 198 109 / 0.45); color: #f2c66d; font-size: 0.85rem; }
     .flash.error { background: rgb(244 167 185 / 0.12); border-color: rgb(244 167 185 / 0.45); }
     .items { display: grid; gap: 0.75rem; }
     .item { display: grid; grid-template-columns: 96px 1fr; gap: 1rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 14px; background: var(--deep); }
@@ -187,7 +190,7 @@ unset($_SESSION['flash']);
     <?php endforeach; ?>
   </nav>
 
-  <?php if ($flash): ?><div class="flash<?= $flash['error'] ? ' error' : '' ?>" role="status"><?= h($flash['message']) ?></div><?php endif; ?>
+  <?php if ($flash): ?><div class="flash<?= $flash['error'] ? ' error' : (!empty($flash['warn']) ? ' warn' : '') ?>" role="status"><?= h($flash['message']) ?></div><?php endif; ?>
 
   <?php if ($section === 'themes') { themes_view(); } else { extras_view(); } ?>
 <?php endif; ?>

@@ -124,6 +124,9 @@ In **/admin/ > Launcher themes**, choose the theme file and press Add theme. Eve
 - **Screenshots:** up to six, made into 720-wide JPEGs. The first leads on the card; visitors can flip through the
   rest. Without any, the card shows the theme's wallpaper photo, or its gradient colors.
 - The card also shows a few of the theme's colors and the fonts it uses, read from the file.
+- **Font check:** if a theme uses a font that isn't inside the file (one from the maker's list on the phone it was
+  made on, like Samsung's), the admin page says so when you add it and marks it in the list. Phones without that font
+  would show the default one. Fonts added under Quartz's **Fonts › Your fonts** travel inside the theme.
 
 Each theme can be edited (new text, a new theme file, new screenshots), moved up or down (the site shows them in this
 order) or deleted. `src/pages/themes.astro` reads `/themes/catalog.json` in the browser; `public/themes/.htaccess`

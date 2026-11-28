@@ -115,10 +115,17 @@ function theme_details(array $json, string $dir): array
     }
 
     $fonts = [];
+    // Fonts named, not carried: one from the maker's list on the phone it was made on ("phone:"), which other
+    // phones may not have, and one you added ("user:") when the file holds no fonts at all
+    $phoneFonts = [];
+    $hasFontFiles = is_array($json['fonts'] ?? null) && count($json['fonts']) > 0;
     foreach (['font.home', 'font.dock', 'font.drawer', 'font.widgets'] as $key) {
         $id = (string)($settings[$key] ?? '');
-        if (preg_match('/^(?:user|family|phone):(.+)$/', $id, $m)) {
-            $name = $m[1];
+        if (preg_match('/^(user|family|phone):(.+)$/', $id, $m)) {
+            $name = $m[2];
+            if ($m[1] === 'phone' || ($m[1] === 'user' && !$hasFontFiles)) {
+                $phoneFonts[] = (string)preg_replace('/(?<=[a-z])(?=[A-Z])/', ' ', $name);
+            }
         } elseif ($id === 'outfit') {
             $name = 'Outfit';
         } else {
@@ -136,6 +143,7 @@ function theme_details(array $json, string $dir): array
         'wallpaper' => $photo,
         'palette' => $palette,
         'fonts' => $fonts,
+        'phoneFonts' => array_values(array_unique($phoneFonts)),
         'cover' => isset($json['wallpaper']['cover']),
     ];
 }
@@ -178,7 +186,7 @@ function credit_link(string $url): string
     return ($url !== '' && !preg_match('#^https?://#i', $url)) ? 'https://' . $url : $url;
 }
 
-function theme_add(): string
+function theme_add(): array
 {
     $themeFiles = uploaded_files('theme');
     if (!$themeFiles) {
@@ -231,6 +239,7 @@ function theme_add(): string
             'wall' => $details['wall'],
             'palette' => $details['palette'],
             'fonts' => $details['fonts'],
+            'phoneFonts' => $details['phoneFonts'],
             'cover' => $details['cover'],
         ];
         // New themes go at the end; Move up puts one earlier
@@ -242,10 +251,13 @@ function theme_add(): string
         remove_dir($dir);
         throw $e;
     }
-    return 'Added ' . $name . '.';
+    return [
+        'Added ' . $name . '.' . font_warning($item['phoneFonts']),
+        (bool)$item['phoneFonts'],
+    ];
 }
 
-function theme_edit(): string
+function theme_edit(): array
 {
     $id = (string)($_POST['id'] ?? '');
     if (!preg_match('/^[a-z0-9-]+$/', $id) || !is_dir(THEME_FILES_DIR . '/' . $id)) {
@@ -293,6 +305,7 @@ function theme_edit(): string
                 $item['wall'] = $details['wall'];
                 $item['palette'] = $details['palette'];
                 $item['fonts'] = $details['fonts'];
+                $item['phoneFonts'] = $details['phoneFonts'];
                 $item['cover'] = $details['cover'];
                 $item['updated'] = gmdate('Y-m-d');
             } elseif ($renamed) {
@@ -328,7 +341,13 @@ function theme_edit(): string
             @unlink($dir . '/' . $file);
         }
     }
-    return 'Saved ' . $name . '.';
+    $phoneFonts = [];
+    foreach (read_themes()['items'] as $item) {
+        if ($item['id'] === $id) {
+            $phoneFonts = $item['phoneFonts'] ?? [];
+        }
+    }
+    return ['Saved ' . $name . '.' . ($newTheme !== null ? font_warning($phoneFonts) : ''), $newTheme !== null && count($phoneFonts) > 0];
 }
 
 function theme_move(): string
@@ -373,7 +392,20 @@ function theme_delete(): string
     return 'Deleted ' . $name . '.';
 }
 
-function themes_action(string $action): string
+// What the admin page says when a theme names fonts it doesn't carry.
+function font_warning(array $names): string
+{
+    if (!$names) {
+        return '';
+    }
+    $list = implode(', ', $names);
+    return ' Heads up: it uses ' . $list . ', which ' . (count($names) === 1 ? "isn't" : "aren't") . ' inside the file. '
+        . "Phones without it show the default font instead. To fix that, add the font under Quartz's Fonts › Your fonts, "
+        . 'choose it there, then save the theme again.';
+}
+
+/** @return string|array{0: string, 1: bool} a message, or a message and whether it's a warning */
+function themes_action(string $action)
 {
     switch ($action) {
         case 'add':
@@ -469,6 +501,9 @@ function themes_view(): void
               · <?= count($item['shots']) ?> screenshot<?= count($item['shots']) === 1 ? '' : 's' ?>
               <?= !empty($item['fonts']) ? ' · ' . h(implode(', ', $item['fonts'])) : '' ?>
             </p>
+            <?php if (!empty($item['phoneFonts'])): ?>
+              <p class="warn">Uses <?= h(implode(', ', $item['phoneFonts'])) ?>, which <?= count($item['phoneFonts']) === 1 ? "isn't" : "aren't" ?> inside the file: phones without it show the default font.</p>
+            <?php endif; ?>
             <?php if (!empty($item['description'])): ?><p class="desc"><?= h($item['description']) ?></p><?php endif; ?>
             <form method="post" class="inline">
               <input type="hidden" name="id" value="<?= h($item['id']) ?>">

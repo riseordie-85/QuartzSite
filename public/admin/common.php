@@ -275,9 +275,9 @@ function h(?string $s): string
     return htmlspecialchars($s ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-function flash(string $message, bool $error = false): void
+function flash(string $message, bool $error = false, bool $warn = false): void
 {
-    $_SESSION['flash'] = ['message' => $message, 'error' => $error];
+    $_SESSION['flash'] = ['message' => $message, 'error' => $error, 'warn' => $warn];
 }
 
 // Back to the admin page, on the section that was being worked on.
