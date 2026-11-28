@@ -2,6 +2,6 @@
 # anything the old page left on the server (its login counter, conversion list) stays private.
 Options -Indexes
 DirectoryIndex index.php
-<FilesMatch "^(?!index\.php$).*">
+<FilesMatch "^(?!(index\.php|admin)?$)">
   Require all denied
 </FilesMatch>

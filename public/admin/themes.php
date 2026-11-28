@@ -91,14 +91,17 @@ function theme_details(array $json, string $dir): array
     $photo = null;
     $image = (string)($main['image'] ?? '');
     $images = is_array($json['images'] ?? null) ? $json['images'] : [];
-    if ($image !== '' && isset($images[$image]) && is_string($images[$image])) {
+    // (A gradient or color wallpaper can still carry the photo it had before: only a photo wallpaper shows it)
+    if (($main['kind'] ?? '') === 'IMAGE' && $image !== '' && isset($images[$image]) && is_string($images[$image])) {
         $bytes = base64_decode($images[$image], true);
-        if ($bytes !== false && $bytes !== '') {
-            $tmp = $dir . '/.wall-source';
+        $tmp = tempnam(sys_get_temp_dir(), 'qwall');
+        if ($bytes !== false && $bytes !== '' && $tmp !== false) {
             file_put_contents($tmp, $bytes);
             if (@getimagesize($tmp)) {
                 $photo = make_image_preview($tmp, $dir, false, THEME_WALL_WIDTH, 'wallpaper.jpg');
             }
+        }
+        if ($tmp !== false) {
             @unlink($tmp);
         }
     }
@@ -144,19 +147,27 @@ function save_shots(array $files, string $dir): array
         throw new RuntimeException('Up to ' . MAX_SHOTS . ' screenshots.');
     }
     $shots = [];
-    foreach ($files as $i => $file) {
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            throw new RuntimeException($file['name'] . ' ' . upload_error_text($file['error']) . '.');
+    try {
+        foreach ($files as $i => $file) {
+            if ($file['error'] !== UPLOAD_ERR_OK) {
+                throw new RuntimeException($file['name'] . ' ' . upload_error_text($file['error']) . '.');
+            }
+            if ($file['size'] > MAX_IMAGE_BYTES || !@getimagesize($file['tmp'])) {
+                throw new RuntimeException($file['name'] . " doesn't look like an image (or is over " . (MAX_IMAGE_BYTES >> 20) . ' MB).');
+            }
+            $name = make_image_preview($file['tmp'], $dir, false, SHOT_WIDTH, 'shot-' . ($i + 1) . '-' . bin2hex(random_bytes(3)) . '.jpg');
+            if ($name === null) {
+                throw new RuntimeException($file['name'] . " couldn't be read (JPG, PNG or WebP up to 40 megapixels work).");
+            }
+            $info = getimagesize($dir . '/' . $name);
+            $shots[] = [$name, (int)$info[0], (int)$info[1]];
         }
-        if ($file['size'] > MAX_IMAGE_BYTES || !@getimagesize($file['tmp'])) {
-            throw new RuntimeException($file['name'] . " doesn't look like an image (or is over " . (MAX_IMAGE_BYTES >> 20) . ' MB).');
+    } catch (Throwable $e) {
+        // None of this set is kept when one of them fails
+        foreach ($shots as $s) {
+            @unlink($dir . '/' . $s[0]);
         }
-        $name = make_image_preview($file['tmp'], $dir, false, SHOT_WIDTH, 'shot-' . ($i + 1) . '-' . bin2hex(random_bytes(3)) . '.jpg');
-        if ($name === null) {
-            throw new RuntimeException($file['name'] . " couldn't be read (JPG, PNG or WebP work).");
-        }
-        $info = getimagesize($dir . '/' . $name);
-        $shots[] = [$name, (int)$info[0], (int)$info[1]];
+        throw $e;
     }
     return $shots;
 }
@@ -174,7 +185,10 @@ function theme_add(): string
         throw new RuntimeException('Choose the theme file.');
     }
     $json = read_theme_upload($themeFiles[0]);
-    $name = trim((string)($_POST['name'] ?? '')) ?: trim((string)($json['name'] ?? ''));
+    $name = trim((string)($_POST['name'] ?? ''));
+    if ($name === '') {
+        $name = trim((string)($json['name'] ?? ''));
+    }
     if ($name === '') {
         throw new RuntimeException('Give it a name.');
     }
@@ -270,7 +284,9 @@ function theme_edit(): string
             $item['creditUrl'] = credit_link((string)($_POST['creditUrl'] ?? ''));
             $path = $dir . '/' . $item['file']['name'];
             if ($newTheme !== null) {
-                file_put_contents($path, json_encode($newTheme, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+                if (file_put_contents($path, json_encode($newTheme, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) === false) {
+                    throw new RuntimeException('Could not save the new theme file.');
+                }
                 @unlink($dir . '/wallpaper.jpg');
                 $details = theme_details($newTheme, $dir);
                 $item['wallpaper'] = $details['wallpaper'] ? theme_url($id, $details['wallpaper']) . '?v=' . time() : null;

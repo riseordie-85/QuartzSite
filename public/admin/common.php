@@ -366,6 +366,11 @@ function make_image_preview(string $src, string $dir, bool $keepAlpha, int $widt
     if (!function_exists('imagecreatetruecolor')) {
         return null;
     }
+    // A huge picture would need more memory to open than the server has: no preview rather than a crash
+    $size = @getimagesize($src);
+    if (!$size || $size[0] * $size[1] > 40000000) {
+        return null;
+    }
     $image = load_image($src);
     if (!$image) {
         return null;

@@ -38,6 +38,12 @@ if (!isset(SECTIONS[$section])) {
     $section = 'themes';
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    // PHP drops the whole form (token and all) when it's over post_max_size, so this comes first.
+    flash('That upload is larger than the server allows (' . ini_get('post_max_size') . ' in all). Try fewer or smaller files.', true);
+    redirect_self();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['action'] ?? '');
     if ($action === 'login' && $hash !== null) {
@@ -80,10 +86,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (Throwable $e) {
             flash($e->getMessage(), true);
         }
-        redirect_self();
-    } elseif (empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-        // PHP drops the whole form when it's over post_max_size.
-        flash('That upload is larger than the server allows.', true);
         redirect_self();
     }
 }
