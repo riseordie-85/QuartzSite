@@ -1,0 +1,5 @@
+Options -Indexes
+# hit.php is the only page here. The shared code and the data are not served.
+<FilesMatch "\.(json|mmdb|lock|tmp)$">
+  Require all denied
+</FilesMatch>

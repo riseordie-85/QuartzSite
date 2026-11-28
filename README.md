@@ -156,6 +156,24 @@ The gallery page (`src/pages/extras.astro`) and the readers load `catalog.json` 
 `public/extras/.htaccess` lets readers' dashboards fetch it from another address.
 
 
+## Stats (/admin/ > Stats) and the counter (/count/)
+
+The site counts visits without tracking anyone. Every page loads `src/components/Counter.astro`, which sends a
+tiny note to `public/count/hit.php` for each page view and for any element marked `data-count="name"`. The PHP
+keeps only daily totals, one JSON file per day in `/count/data/days/` on the server. No cookies, no IP addresses,
+nothing per visitor. Browsers sending Do Not Track or Global Privacy Control, bots, and requests from other sites
+aren't counted. The public page `/counts/` (`src/pages/counts.astro`) says exactly what's kept: **change it whenever
+the counter changes.**
+
+- **Country and state:** looked up on the server from DB-IP's free City Lite database (CC BY 4.0, credit on
+  `/counts/` and in Stats). The deploy downloads the current month's copy to `/count/data/geo.mmdb`; the
+  address is used for the lookup and never written down. The reader is MaxMind's open-source PHP reader
+  (`public/count/lib/MaxMind/`, Apache 2.0).
+- **Clicks:** add `data-count="something:name"` to any link or button and it shows up under Buttons.
+- **Stats** shows 7/30/90/365 days: visits, page views, pages, where visits start, buttons, referrers,
+  countries, US states, devices, systems, browsers, screen widths, and each app's GitHub download totals.
+- **Backups:** like the themes and extras, `/count/data/days/` lives only on the server.
+
 ## Install page for QuartzInk (/flash/)
 
 `src/pages/flash.astro` installs QuartzInk over USB from Chrome or Edge, using Espressif's

@@ -1,11 +1,12 @@
 ---
-// The home page: the orbment, the suite, the Factory, Why Quartz and the Quartz promise.
+// The home page: the orbment, the suite, the Factory, Why Quartz and the proof.
 import '../styles/global.css';
 import '@fontsource-variable/cinzel';
 import { getCollection } from 'astro:content';
 import sharp from 'sharp';
 import path from 'node:path';
 import Orbment from '../components/preview/Orbment.astro';
+import Counter from '../components/Counter.astro';
 import { statusLabel } from '../lib/labels';
 import { Content as WhyQuartz } from '../text/why-quartz.md';
 
@@ -125,12 +126,12 @@ const factoryApps = entries.map((e) => {
           <span>Quartz</span>
         </a>
         <nav class="pv-nav" aria-label="Main">
-          <a href="#suite">Suite</a>
-          <a href="#factory">Factory</a>
-          <a href="#why">Why Quartz</a>
-          <a href="#promise">Promise</a>
+          <a href="#suite" data-count="nav:suite">Suite</a>
+          <a href="#factory" data-count="nav:factory">Factory</a>
+          <a href="#why" data-count="nav:why">Why Quartz</a>
+          <a href="#proof" data-count="nav:proof">Proof</a>
         </nav>
-        <a class="pv-btn pv-btn--small" href="#suite">Get the apps</a>
+        <a class="pv-btn pv-btn--small" href="#suite" data-count="nav:get-the-apps">Get the apps</a>
       </div>
     </header>
 
@@ -145,8 +146,8 @@ const factoryApps = entries.map((e) => {
             tracking, and every one of them is free.
           </p>
           <div class="pv-ctas">
-            <a class="pv-btn" href="#suite">Explore the suite</a>
-            <a class="pv-btn pv-btn--ghost" href="#factory">Browse the Factory</a>
+            <a class="pv-btn" href="#suite" data-count="hero:suite">Explore the suite</a>
+            <a class="pv-btn pv-btn--ghost" href="#factory" data-count="hero:factory">Browse the Factory</a>
           </div>
           <ul class="pv-trust" aria-label="What every Quartz app promises">
             <li>No ads</li>
@@ -181,6 +182,7 @@ const factoryApps = entries.map((e) => {
               aria-controls="inspector"
               aria-selected={i === 0 ? 'true' : 'false'}
               data-tab={a.id}
+              data-count={`suite:${a.id}`}
               style={`--c:${a.color}`}
             >
               <span class="pv-slot__socket" aria-hidden="true"><span class="pv-slot__gem"></span></span>
@@ -212,7 +214,7 @@ const factoryApps = entries.map((e) => {
                 )}
                 <p class="pv-app__privacy">{a.privacy}</p>
                 <div class="pv-app__ctas">
-                  <a class="pv-btn pv-btn--gem" href={`/${a.id}/`}>
+                  <a class="pv-btn pv-btn--gem" href={`/${a.id}/`} data-count={`get:${a.id}`}>
                     {a.status === 'released' ? `Get ${a.name}` : `See ${a.name}`}
                   </a>
                   <span class="pv-app__status" data-status={a.status}>{a.statusText}</span>
@@ -256,12 +258,12 @@ const factoryApps = entries.map((e) => {
 
         <div class="pv-wf" data-reveal>
           <div class="pv-apps" role="tablist" aria-label="Show add-ons for">
-            <button class="pv-apptab is-on" role="tab" aria-selected="true" data-app-filter="all" style="--c:#E3BB68">
+            <button class="pv-apptab is-on" role="tab" aria-selected="true" data-app-filter="all" data-count="factory:all" style="--c:#E3BB68">
               <span class="pv-apptab__gem pv-apptab__gem--all" aria-hidden="true"></span>
               <span>Everything</span>
             </button>
             {factoryApps.map((w) => (
-              <button class="pv-apptab" role="tab" aria-selected="false" data-app-filter={w.id} style={`--c:${w.color}`}>
+              <button class="pv-apptab" role="tab" aria-selected="false" data-app-filter={w.id} data-count={`factory:${w.id}`} style={`--c:${w.color}`}>
                 <span class="pv-apptab__gem" aria-hidden="true"></span>
                 <span>{w.name}</span>
                 {w.soon && <em>Soon</em>}
@@ -275,8 +277,8 @@ const factoryApps = entries.map((e) => {
           <p class="pv-shelf__loading">Polishing the shelf…</p>
         </div>
         <p class="pv-shelf__more" data-reveal>
-          <a href="/themes/">All Launcher themes</a>
-          <a href="/extras/">All QuartzInk extras</a>
+          <a href="/themes/" data-count="factory:all-themes">All Launcher themes</a>
+          <a href="/extras/" data-count="factory:all-extras">All QuartzInk extras</a>
         </p>
       </section>
 
@@ -298,23 +300,24 @@ const factoryApps = entries.map((e) => {
         </div>
       </section>
 
-      <!-- Promise -->
-      <section class="pv-section pv-wrap" id="promise" aria-labelledby="promise-title">
+      <!-- Proof -->
+      <section class="pv-section pv-wrap" id="proof" aria-labelledby="proof-title">
         <div class="pv-head pv-head--center" data-reveal>
-          <h2 id="promise-title" class="pv-h2">The Quartz promise</h2>
-          <p>Every app in the suite keeps these, no exceptions.</p>
+          <h2 id="proof-title" class="pv-h2">Don't take my word for it</h2>
+          <p>Plenty of apps promise privacy. Here's how to check that Quartz keeps it.</p>
         </div>
         <div class="pv-promises">
           {[
-            { c: '#FF4F7B', t: 'No ads', d: 'No banners, no pop-ups and no upsells between you and what you came to do.' },
-            { c: '#9D6BFF', t: 'No tracking', d: 'No analytics and no crash reporters phoning home. Nobody watches how you use the apps.' },
-            { c: '#1FD99A', t: 'Your data stays yours', d: 'Photos, notes and settings live on your device. If an app syncs, it syncs with a server you choose.' },
-            { c: '#FFB020', t: 'No accounts, no cost', d: "There's nothing to sign up for and nothing to pay. Install it and it's yours." },
+            { c: '#FF4F7B', t: 'The code is public', d: 'Every Quartz app is open source on GitHub. Read exactly what it does, or build it yourself.', href: 'https://github.com/riseordie-85', link: 'See the code', count: 'proof:code' },
+            { c: '#FFB020', t: "Some can't go online at all", d: "Quartz Gallery and Quartz Editor are built without internet access, so your photos can't leave through them, even by accident.", href: '/gallery/', link: 'See Quartz Gallery', count: 'proof:offline' },
+            { c: '#1FD99A', t: 'Sync goes where you say', d: "Quartz Notes syncs only through a server you run yourself. There's no Quartz cloud to send your notes to.", href: '/notes/', link: 'See Quartz Notes', count: 'proof:sync' },
+            { c: '#9D6BFF', t: "This site counts, but doesn't track", d: 'A few anonymous daily totals, kept on my own server. No cookies, no addresses and no outside scripts.', href: '/counts/', link: "Read what's counted", count: 'proof:counts' },
           ].map((p, i) => (
             <div class="pv-promise pv-crystal" style={`--c:${p.c}; --i:${i}`} data-reveal>
               <span class="pv-promise__gem" aria-hidden="true"></span>
               <h3>{p.t}</h3>
               <p>{p.d}</p>
+              <a class="pv-promise__link" href={p.href} data-count={p.count}>{p.link}</a>
             </div>
           ))}
         </div>
@@ -325,7 +328,8 @@ const factoryApps = entries.map((e) => {
       <div class="pv-wrap pv-foot__in">
         <p class="pv-foot__brand">Quartz <span>Made by <a href="https://timcordova.com">Tim</a></span></p>
         <p class="pv-foot__quiet">
-          This site doesn't track you either. No cookies, no analytics and no third-party scripts.
+          No cookies and no third-party scripts. The only stats are anonymous daily totals, kept on my own server.{' '}
+          <a href="/counts/" data-count="footer:counts">What's counted</a>
         </p>
         <p class="pv-foot__links"><a href="https://github.com/riseordie-85">GitHub</a></p>
       </div>
@@ -334,13 +338,14 @@ const factoryApps = entries.map((e) => {
     <div class="pv-try" id="try" hidden>
       <span class="pv-try__gem" aria-hidden="true"></span>
       <span class="pv-try__text">Trying <strong id="try-name"></strong></span>
-      <a class="pv-btn pv-btn--small" id="try-get" href="#">Download</a>
+      <a class="pv-btn pv-btn--small" id="try-get" href="#" data-count="try-bar:download">Download</a>
       <button class="pv-btn pv-btn--small pv-btn--ghost" id="try-reset">Reset</button>
     </div>
     <div class="pv-toasts" id="toasts" aria-live="polite"></div>
 
     <script type="application/json" id="factory-data" set:html={JSON.stringify(factoryApps)} />
     <script type="application/json" id="apps-data" set:html={JSON.stringify(apps.map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color, light: a.light, tagline: a.tagline })))} />
+    <Counter />
   </body>
 </html>
 
@@ -598,6 +603,7 @@ const factoryApps = entries.map((e) => {
       if (w.repo) {
         const a = el('a', 'pv-btn pv-btn--small pv-btn--ghost', `Follow ${w.name}`);
         a.setAttribute('href', `https://github.com/${w.repo}`);
+        a.dataset.count = `follow:${w.id}`;
         actions.append(a);
       }
     } else if (item.theme) {
@@ -628,9 +634,11 @@ const factoryApps = entries.map((e) => {
       }
       if (t.credit) body.append(el('p', 'pv-card__credit', `By ${t.credit}`));
       const tryBtn = el('button', 'pv-btn pv-btn--small pv-btn--gem', 'Try this look');
+      tryBtn.dataset.count = `try:${t.id}`;
       tryBtn.addEventListener('click', () => tryTheme(t));
       const dl = el('a', 'pv-btn pv-btn--small pv-btn--ghost', 'Download');
       dl.setAttribute('href', new URL(t.file.url, themesUrl).href);
+      dl.dataset.count = `download-theme:${t.id}`;
       dl.setAttribute('download', '');
       actions.append(tryBtn, dl);
     } else if (item.extra) {
@@ -653,6 +661,7 @@ const factoryApps = entries.map((e) => {
       if (file) {
         const dl = el('a', 'pv-btn pv-btn--small pv-btn--ghost', 'Download');
         dl.setAttribute('href', new URL(file.url, extrasUrl).href);
+        dl.dataset.count = `download-extra:${x.type}:${x.id}`;
         dl.setAttribute('download', '');
         actions.append(dl);
       }
@@ -687,6 +696,7 @@ const factoryApps = entries.map((e) => {
     types.forEach((t) => {
       const count = t.id === 'all' ? items.filter((i) => appOf(i) === appFilter).length : items.filter((i) => i.kind === t.id).length;
       const b = el('button', 'pv-chip' + (t.id === typeFilter ? ' is-on' : ''));
+      b.dataset.count = `factory-type:${t.id}`;
       b.append(document.createTextNode(t.label));
       const n = el('span', 'pv-chip__n', String(count));
       b.append(n);
@@ -1027,6 +1037,8 @@ const factoryApps = entries.map((e) => {
   .pv-promise__gem::after { content: ''; position: absolute; inset: 0; background: linear-gradient(150deg, rgb(255 255 255 / 0.55), transparent 50%); }
   .pv-promise h3 { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin-top: 1.1rem; }
   .pv-promise p { margin-top: 0.5rem; color: var(--muted); font-size: 0.95rem; }
+  .pv-promise { display: flex; flex-direction: column; }
+  .pv-promise__link { margin-top: auto; padding-top: 1rem; color: color-mix(in oklab, var(--c) 55%, white); font-weight: 500; text-decoration-color: color-mix(in oklab, var(--c) 50%, transparent); }
 
   /* Footer */
   .pv-foot { border-top: 1px solid var(--line); padding-block: 2.5rem 3rem; color: var(--muted); }

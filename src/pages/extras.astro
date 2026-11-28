@@ -111,6 +111,7 @@ import Base from '../layouts/Base.astro';
       const a = el('a', '', file.name) as HTMLAnchorElement;
       a.href = new URL(file.url, catalogUrl).href;
       a.download = file.name;
+      a.dataset.count = 'download-extra:' + item.type + ':' + item.id;
       li.append(a, el('span', 'muted', ' ' + sizeText(file.size)));
       files.appendChild(li);
     }

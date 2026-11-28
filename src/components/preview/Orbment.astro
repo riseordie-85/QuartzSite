@@ -110,6 +110,7 @@ const hexPath = slots.map((s) => `${s.x},${s.y}`).join(' ');
       <g
         class="orb__slot"
         data-slot={s.id}
+        data-count={`gem:${s.id}`}
         tabindex="0"
         role="button"
         aria-label={`${s.name}, ${s.gem}`}

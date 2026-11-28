@@ -12,6 +12,7 @@ interface Props {
   release: ReleaseInfo | null;
 }
 const { name, status, kind, repo, minAndroid, release } = Astro.props;
+const countName = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const repoUrl = repo ? `https://github.com/${repo}` : undefined;
 const fileWord = kind === 'firmware' ? 'firmware' : 'APK';
 // Firmware with a file per reader installs from the install page, with each file listed.
@@ -33,14 +34,14 @@ const date = release?.date.toLocaleDateString('en-US', { month: 'long', day: 'nu
         </p>
         {perReader ? (
           <>
-            <a class="button dl__button" href="/flash/">
+            <a class="button dl__button" href="/flash/" data-count={`install:${countName}`}>
               Install over USB
             </a>
             <p class="dl__or">Or download the file for your reader:</p>
             <ul class="dl__files">
               {readerFiles.map(({ label, asset }) => (
                 <li>
-                  <a href={asset.url} download>
+                  <a href={asset.url} download data-count={`download:${countName}:${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
                     {label}
                   </a>
                   <span>{formatSize(asset.size)}</span>
@@ -49,7 +50,7 @@ const date = release?.date.toLocaleDateString('en-US', { month: 'long', day: 'nu
             </ul>
           </>
         ) : (
-          <a class="button dl__button" href={release.primary.url} download>
+          <a class="button dl__button" href={release.primary.url} download data-count={`download:${countName}`}>
             Download {fileWord}
           </a>
         )}
@@ -74,7 +75,7 @@ const date = release?.date.toLocaleDateString('en-US', { month: 'long', day: 'nu
             : `${name} is ${status === 'beta' ? 'in beta' : 'in development'}. The download will appear here when the first version is out.`}
         </p>
         {repoUrl && (
-          <a class="button button--quiet dl__button" href={repoUrl}>
+          <a class="button button--quiet dl__button" href={repoUrl} data-count={`follow:${countName}`}>
             Follow on GitHub
           </a>
         )}

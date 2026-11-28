@@ -63,6 +63,21 @@ jobs:
             echo "No EXTRAS_ADMIN_PASSWORD secret; the admin page stays locked."
           fi
 
+      - name: Location database for the counter
+        # DB-IP's free City Lite database (CC BY 4.0, https://db-ip.com), refreshed
+        # monthly. The counter looks up a visitor's country and state on the server
+        # and keeps only those. The upload skips it when it hasn't changed.
+        run: |
+          mkdir -p dist/count/data
+          for month in "$(date -u +%Y-%m)" "$(date -u -d 'last month' +%Y-%m)"; do
+            if curl -fsSL -o /tmp/geo.mmdb.gz "https://download.db-ip.com/free/dbip-city-lite-${month}.mmdb.gz"; then
+              gunzip -c /tmp/geo.mmdb.gz > dist/count/data/geo.mmdb
+              echo "Using DB-IP City Lite ${month} ($(du -h dist/count/data/geo.mmdb | cut -f1))."
+              exit 0
+            fi
+          done
+          echo "::warning::Couldn't download the location database; visits will be counted without a country."
+
       - name: Upload to GoDaddy
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:

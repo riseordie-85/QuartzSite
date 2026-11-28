@@ -4,6 +4,7 @@
 //
 //   QuartzInk extras   wallpapers, overlays and fonts (/extras/, extras.php)
 //   Launcher themes    Quartz Launcher themes (/themes/, themes.php)
+//   Stats              the counter's daily totals (/count/, stats.php)
 //
 // The password comes from the EXTRAS_ADMIN_PASSWORD repository secret: the
 // deploy writes its hash to config.php. Written for PHP 7.4 and newer.
@@ -13,10 +14,12 @@ declare(strict_types=1);
 require __DIR__ . '/common.php';
 require __DIR__ . '/extras.php';
 require __DIR__ . '/themes.php';
+require __DIR__ . '/stats.php';
 
 const SECTIONS = [
     'themes' => ['label' => 'Launcher themes', 'view' => '/themes/', 'viewLabel' => 'View themes'],
     'extras' => ['label' => 'QuartzInk extras', 'view' => '/extras/', 'viewLabel' => 'View extras'],
+    'stats' => ['label' => 'Stats', 'view' => '/counts/', 'viewLabel' => 'What visitors are told'],
 ];
 
 session_set_cookie_params([
@@ -65,6 +68,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($action === 'logout') {
                 $_SESSION = [];
                 session_destroy();
+            } elseif ($section === 'stats') {
+                // Stats has nothing to change.
             } elseif ($section === 'themes') {
                 $result = themes_action($action);
                 is_array($result) ? flash($result[0], false, $result[1]) : flash($result);
@@ -192,7 +197,7 @@ unset($_SESSION['flash']);
 
   <?php if ($flash): ?><div class="flash<?= $flash['error'] ? ' error' : (!empty($flash['warn']) ? ' warn' : '') ?>" role="status"><?= h($flash['message']) ?></div><?php endif; ?>
 
-  <?php if ($section === 'themes') { themes_view(); } else { extras_view(); } ?>
+  <?php if ($section === 'themes') { themes_view(); } elseif ($section === 'stats') { stats_view(); } else { extras_view(); } ?>
 <?php endif; ?>
 </div>
 </body>

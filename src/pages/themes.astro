@@ -139,6 +139,7 @@ import Base from '../layouts/Base.astro';
     const download = el('a', 'card__download') as HTMLAnchorElement;
     download.href = new URL(theme.file.url, catalogUrl).href;
     download.download = theme.file.name;
+    download.dataset.count = 'download-theme:' + theme.id;
     download.append(el('span', '', 'Download'), el('span', 'card__size', sizeText(theme.file.size)));
     body.appendChild(download);
     article.appendChild(body);
