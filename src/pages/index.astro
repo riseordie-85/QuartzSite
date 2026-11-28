@@ -3,6 +3,8 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Crystal from '../components/Crystal.astro';
 import AppList from '../components/AppList.astro';
+// The "Why Quartz" text. Edit it in src/text/why-quartz.md.
+import { Content as WhyQuartz } from '../text/why-quartz.md';
 
 const apps = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
 const crystalApps = apps.map((a) => ({
@@ -34,6 +36,14 @@ const crystalApps = apps.map((a) => ({
       <p>Each one does one job and shares the same look, so they feel at home next to each other.</p>
     </div>
     <AppList apps={apps} />
+  </section>
+
+  <section class="section wrap why" id="why" aria-labelledby="why-title">
+    <h2 id="why-title">Why Quartz</h2>
+    <div class="why__text">
+      <WhyQuartz />
+      <p class="why__sign">Tim</p>
+    </div>
   </section>
 
   <section class="section wrap" id="privacy" aria-labelledby="privacy-title">
@@ -116,5 +126,21 @@ const crystalApps = apps.map((a) => ({
     .hero { grid-template-columns: 1fr; }
     .hero__art { order: -1; max-width: 26rem; margin: 0 auto; }
     .promises { grid-template-columns: 1fr; }
+  }
+
+  .why {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    gap: 1.5rem 3rem;
+    align-items: start;
+  }
+  .why__text { max-width: 38rem; }
+  .why__text :global(p) { font-size: var(--step-1); line-height: 1.65; color: var(--muted); }
+  .why__text :global(p:first-child) { color: var(--text); font-size: var(--step-2); line-height: 1.35; }
+  .why__text :global(p + p) { margin-top: 1.1em; }
+  .why__text .why__sign { margin-top: 1.75rem; color: var(--text); font-size: var(--step-1); }
+  .why__text .why__sign::before { content: '— '; }
+  @media (max-width: 52rem) {
+    .why { grid-template-columns: 1fr; }
   }
 </style>
