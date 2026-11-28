@@ -1,146 +1,1058 @@
 ---
+// The home page: the orbment, the suite, the Factory, Why Quartz and the Quartz promise.
+import '../styles/global.css';
+import '@fontsource-variable/cinzel';
 import { getCollection } from 'astro:content';
-import Base from '../layouts/Base.astro';
-import Crystal from '../components/Crystal.astro';
-import AppList from '../components/AppList.astro';
-// The "Why Quartz" text. Edit it in src/text/why-quartz.md.
+import sharp from 'sharp';
+import path from 'node:path';
+import Orbment from '../components/preview/Orbment.astro';
+import { statusLabel } from '../lib/labels';
 import { Content as WhyQuartz } from '../text/why-quartz.md';
 
-const apps = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
-const crystalApps = apps.map((a) => ({
-  order: a.data.order,
-  slug: a.id,
-  name: a.data.name,
-  stone: a.data.stone,
-}));
+// Each app's Septium: a richer jewel tone for the stone it already uses on the site.
+const GEMS: Record<string, { gem: string; color: string; light: string }> = {
+  rose: { gem: 'Ruby', color: '#FF4F7B', light: '#FFB8CA' },
+  citrine: { gem: 'Citrine', color: '#FFB020', light: '#FFE19A' },
+  blue: { gem: 'Sapphire', color: '#2FA8FF', light: '#A9DDFF' },
+  amethyst: { gem: 'Amethyst', color: '#9D6BFF', light: '#D6C3FF' },
+  aventurine: { gem: 'Emerald', color: '#1FD99A', light: '#A8F4D7' },
+  clear: { gem: 'Moonstone', color: '#C9D4EA', light: '#FFFFFF' },
+};
+
+const entries = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
+
+async function size(src: string) {
+  try {
+    const { width, height } = await sharp(path.join(process.cwd(), 'public', src)).metadata();
+    return { width: width ?? 9, height: height ?? 16 };
+  } catch {
+    return { width: 9, height: 16 };
+  }
+}
+
+const plain = (md: string) =>
+  md
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_`#>]/g, '')
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+const apps = await Promise.all(
+  entries.map(async (e) => {
+    const d = e.data;
+    const g = GEMS[d.stone] ?? GEMS.clear;
+    let shots: { src: string; width: number; height: number; kind: string; alt: string }[] = [];
+    if (d.screenshots.length) {
+      shots = await Promise.all(
+        d.screenshots.slice(0, 5).map(async (s) => ({ src: s.src, alt: s.alt, kind: s.device, ...(await size(s.src)) })),
+      );
+    } else if ((d as any).showcases?.length) {
+      const sc = (d as any).showcases[0];
+      shots = await Promise.all(
+        (sc.slides ?? []).slice(0, 5).map(async (sl: any) => {
+          const src = `${sc.dir}/${sl.image}`;
+          return { src, alt: sl.alt ?? sl.title ?? '', kind: 'eink', ...(await size(src)) };
+        }),
+      );
+    }
+    const features = d.features.filter((f) => !f.planned).slice(0, 4);
+    return {
+      id: e.id,
+      name: d.name,
+      short: d.name.replace(/^Quartz\s+/, ''),
+      tagline: d.tagline,
+      summary: d.summary,
+      about: plain(e.body ?? '').slice(0, 2),
+      status: d.status,
+      statusText: statusLabel[d.status],
+      gem: g.gem,
+      color: g.color,
+      light: g.light,
+      features,
+      privacy: d.privacy[0] ?? 'No ads, no accounts and no tracking.',
+      shots,
+    };
+  }),
+);
+const first = apps[0];
+const gemOf = (id: string) => apps.find((a) => a.id === id)!;
+// Every app has a Factory tab. Apps without add-ons yet show a coming-soon card.
+const SOON: Record<string, { title: string; desc: string; art: string }> = {
+  gallery: { title: 'Sticker packs', desc: 'Sticker packs to drop into your photos with Markup.', art: 'stickers' },
+  editor: { title: 'Themes', desc: 'Themes for the Quartz Editor workspace.', art: 'panels' },
+  notes: { title: 'Templates and themes', desc: 'Notebook templates and themes you can import into Quartz Notes.', art: 'page' },
+  reader: { title: 'Themes', desc: 'Shelf styles and themes for Quartz Reader.', art: 'shelf' },
+};
+const factoryApps = entries.map((e) => {
+  const a = gemOf(e.id);
+  return { id: e.id, name: a.name, color: a.color, soon: !!SOON[e.id], repo: e.data.repo ?? null, ...(SOON[e.id] ?? {}) };
+});
 ---
 
-<Base>
-  <section class="hero wrap">
-    <div class="hero__text">
-      <h1>Android apps that keep to themselves.</h1>
-      <p class="lede">
-        Quartz is a small family of apps for phones, folding phones and tablets. There are no ads and no
-        tracking, and nothing leaves your device unless you send it.
-      </p>
-      <a class="button button--quiet" href="#apps">See the apps</a>
-    </div>
-    <div class="hero__art" id="crystal-wrap">
-      <Crystal apps={crystalApps} />
-    </div>
-  </section>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="canonical" href={new URL('/', Astro.site)} />
+    <meta property="og:title" content="Quartz: private, polished apps for Android" />
+    <meta property="og:description" content="A family of free Android apps with no ads, no accounts and no tracking." />
+    <title>Quartz: private, polished apps for Android</title>
+    <meta name="description" content="A family of free Android apps with no ads, no accounts and no tracking." />
+    <meta name="theme-color" content="#0B0D18" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="pv" style={`--sep:${first.color}; --sep-light:${first.light}`}>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="pv-bg" aria-hidden="true"></div>
+    <div class="pv-try-bg" aria-hidden="true"></div>
 
-  <section class="section wrap" id="apps" aria-labelledby="apps-title">
-    <div class="section__head">
-      <h2 id="apps-title">The apps</h2>
-      <p>Each one does one job and shares the same look, so they feel at home next to each other.</p>
-    </div>
-    <AppList apps={apps} />
-  </section>
+    <header class="pv-top">
+      <div class="pv-wrap pv-top__in">
+        <a class="pv-brand" href="#top">
+          <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
+            <circle cx="20" cy="20" r="17" fill="#0B0D18" stroke="url(#b-brass)" stroke-width="3.2" />
+            <defs>
+              <linearGradient id="b-brass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#FFF1C4" /><stop offset="0.5" stop-color="#B9873A" /><stop offset="1" stop-color="#F0CF85" />
+              </linearGradient>
+            </defs>
+            <polygon class="pv-brand__gem" points="20,8 30.4,14 30.4,26 20,32 9.6,26 9.6,14" />
+            <polygon points="20,8 30.4,14 20,20 9.6,14" fill="#fff" opacity="0.35" />
+            <polygon points="30.4,14 30.4,26 20,32 20,20" fill="#000" opacity="0.22" />
+          </svg>
+          <span>Quartz</span>
+        </a>
+        <nav class="pv-nav" aria-label="Main">
+          <a href="#suite">Suite</a>
+          <a href="#factory">Factory</a>
+          <a href="#why">Why Quartz</a>
+          <a href="#promise">Promise</a>
+        </nav>
+        <a class="pv-btn pv-btn--small" href="#suite">Get the apps</a>
+      </div>
+    </header>
 
-  <section class="section wrap why" id="why" aria-labelledby="why-title">
-    <h2 id="why-title">Why Quartz</h2>
-    <div class="why__text">
-      <WhyQuartz />
-      <p class="why__sign">Tim</p>
-    </div>
-  </section>
+    <main id="main">
+      <!-- Hero -->
+      <section class="pv-hero pv-wrap" id="top">
+        <div class="pv-hero__text">
+          <p class="pv-kicker"><span class="pv-dot"></span> Privacy first. Polished and useful.</p>
+          <h1 class="pv-h1">Slot in your own power.</h1>
+          <p class="pv-lede">
+            Quartz is a family of Android apps for phones, folds, tablets and e-readers. No ads, no accounts, no
+            tracking, and every one of them is free.
+          </p>
+          <div class="pv-ctas">
+            <a class="pv-btn" href="#suite">Explore the suite</a>
+            <a class="pv-btn pv-btn--ghost" href="#factory">Browse the Factory</a>
+          </div>
+          <ul class="pv-trust" aria-label="What every Quartz app promises">
+            <li>No ads</li>
+            <li>No tracking</li>
+            <li>No accounts</li>
+            <li>Free</li>
+          </ul>
+        </div>
+        <div class="pv-hero__orb">
+          <Orbment apps={apps.map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color }))} />
+          <p class="pv-readout" aria-live="polite">
+            <span class="pv-readout__gem" data-readout-gem>{first.gem}</span>
+            <span class="pv-readout__name" data-readout-name>{first.name}</span>
+            <span class="pv-readout__tag" data-readout-tag>{first.tagline}</span>
+          </p>
+        </div>
+      </section>
 
-  <section class="section wrap" id="privacy" aria-labelledby="privacy-title">
-    <div class="section__head">
-      <h2 id="privacy-title">What every Quartz app promises</h2>
+      <!-- Suite -->
+      <section class="pv-section pv-wrap" id="suite" aria-labelledby="suite-title">
+        <div class="pv-head" data-reveal>
+          <h2 id="suite-title" class="pv-h2">The suite</h2>
+          <p>Six apps, each with its own gem. Pick one to see it up close.</p>
+        </div>
+
+        <div class="pv-slots" role="tablist" aria-label="Quartz apps" data-reveal>
+          {apps.map((a, i) => (
+            <button
+              class="pv-slot"
+              role="tab"
+              id={`tab-${a.id}`}
+              aria-controls="inspector"
+              aria-selected={i === 0 ? 'true' : 'false'}
+              data-tab={a.id}
+              style={`--c:${a.color}`}
+            >
+              <span class="pv-slot__socket" aria-hidden="true"><span class="pv-slot__gem"></span></span>
+              <span class="pv-slot__name">{a.short || a.name}</span>
+              <span class="pv-slot__status" data-status={a.status}>{a.statusText}</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="pv-inspector pv-crystal" id="inspector" role="tabpanel" aria-live="polite" data-reveal>
+          {apps.map((a, i) => (
+            <article class="pv-app" data-app={a.id} hidden={i !== 0} style={`--c:${a.color}; --cl:${a.light}`}>
+              <div class="pv-app__info">
+                <p class="pv-app__gem">{a.gem} Septium</p>
+                <h3 class="pv-app__name">{a.name}</h3>
+                <p class="pv-app__tag">{a.tagline}</p>
+                <p class="pv-app__sum">{a.summary}</p>
+                {a.features.length > 0 ? (
+                  <ul class="pv-app__feats">
+                    {a.features.map((f) => (
+                      <li>
+                        <strong>{f.title}</strong>
+                        <span>{f.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div class="pv-app__about">{a.about.map((p) => <p>{p}</p>)}</div>
+                )}
+                <p class="pv-app__privacy">{a.privacy}</p>
+                <div class="pv-app__ctas">
+                  <a class="pv-btn pv-btn--gem" href={`/${a.id}/`}>
+                    {a.status === 'released' ? `Get ${a.name}` : `See ${a.name}`}
+                  </a>
+                  <span class="pv-app__status" data-status={a.status}>{a.statusText}</span>
+                </div>
+              </div>
+              <div class="pv-app__stage" data-stage>
+                {a.shots.length > 0 ? (
+                  <>
+                    {a.shots.map((s, k) => (
+                      <figure class={`pv-frame pv-frame--${s.kind}`} data-shot={k} style={`--ar:${(s.width / s.height).toFixed(4)}`} hidden={k !== 0}>
+                        <img src={s.src} alt={s.alt} width={s.width} height={s.height} loading={k === 0 ? 'eager' : 'lazy'} decoding="async" />
+                      </figure>
+                    ))}
+                    {a.shots.length > 1 && (
+                      <div class="pv-dots" aria-hidden="true">
+                        {a.shots.map((_, k) => <span class:list={{ on: k === 0 }}></span>)}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div class="pv-frame pv-frame--soon" data-soon={a.id}>
+                    <span class="pv-soon__gem"></span>
+                    <span class="pv-soon__text">Screenshots are on the way.</span>
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <!-- Factory -->
+      <section class="pv-section pv-wrap" id="factory" aria-labelledby="factory-title">
+        <div class="pv-head" data-reveal>
+          <h2 id="factory-title" class="pv-h2">The Factory</h2>
+          <p>
+            Free looks and add-ons made for Quartz. Pick an app to see what's made for it. Launcher themes can be tried on
+            right here: they recolor this page before you download a thing.
+          </p>
+        </div>
+
+        <div class="pv-wf" data-reveal>
+          <div class="pv-apps" role="tablist" aria-label="Show add-ons for">
+            <button class="pv-apptab is-on" role="tab" aria-selected="true" data-app-filter="all" style="--c:#E3BB68">
+              <span class="pv-apptab__gem pv-apptab__gem--all" aria-hidden="true"></span>
+              <span>Everything</span>
+            </button>
+            {factoryApps.map((w) => (
+              <button class="pv-apptab" role="tab" aria-selected="false" data-app-filter={w.id} style={`--c:${w.color}`}>
+                <span class="pv-apptab__gem" aria-hidden="true"></span>
+                <span>{w.name}</span>
+                {w.soon && <em>Soon</em>}
+              </button>
+            ))}
+          </div>
+          <div class="pv-types" id="types" role="group" aria-label="Type" hidden></div>
+        </div>
+
+        <div class="pv-shelf" id="shelf" aria-live="polite">
+          <p class="pv-shelf__loading">Polishing the shelf…</p>
+        </div>
+        <p class="pv-shelf__more" data-reveal>
+          <a href="/themes/">All Launcher themes</a>
+          <a href="/extras/">All QuartzInk extras</a>
+        </p>
+      </section>
+
+      <!-- Why Quartz -->
+      <section class="pv-section pv-wrap pv-why" id="why" aria-labelledby="why-title">
+        <div class="pv-why__side" data-reveal>
+          <h2 id="why-title" class="pv-h2">Why Quartz</h2>
+          <svg class="pv-why__mark" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="54" fill="none" stroke="url(#b-brass)" stroke-width="3" />
+            <circle cx="60" cy="60" r="46" fill="none" stroke="url(#b-brass)" stroke-width="1" stroke-dasharray="2 6" />
+            <polygon class="pv-brand__gem" points="60,26 89.4,43 89.4,77 60,94 30.6,77 30.6,43" />
+            <polygon points="60,26 89.4,43 60,60 30.6,43" fill="#fff" opacity="0.32" />
+            <polygon points="89.4,43 89.4,77 60,94 60,60" fill="#000" opacity="0.22" />
+          </svg>
+        </div>
+        <div class="pv-why__text" data-reveal>
+          <WhyQuartz />
+          <p class="pv-why__sign">Tim</p>
+        </div>
+      </section>
+
+      <!-- Promise -->
+      <section class="pv-section pv-wrap" id="promise" aria-labelledby="promise-title">
+        <div class="pv-head pv-head--center" data-reveal>
+          <h2 id="promise-title" class="pv-h2">The Quartz promise</h2>
+          <p>Every app in the suite keeps these, no exceptions.</p>
+        </div>
+        <div class="pv-promises">
+          {[
+            { c: '#FF4F7B', t: 'No ads', d: 'No banners, no pop-ups and no upsells between you and what you came to do.' },
+            { c: '#9D6BFF', t: 'No tracking', d: 'No analytics and no crash reporters phoning home. Nobody watches how you use the apps.' },
+            { c: '#1FD99A', t: 'Your data stays yours', d: 'Photos, notes and settings live on your device. If an app syncs, it syncs with a server you choose.' },
+            { c: '#FFB020', t: 'No accounts, no cost', d: "There's nothing to sign up for and nothing to pay. Install it and it's yours." },
+          ].map((p, i) => (
+            <div class="pv-promise pv-crystal" style={`--c:${p.c}; --i:${i}`} data-reveal>
+              <span class="pv-promise__gem" aria-hidden="true"></span>
+              <h3>{p.t}</h3>
+              <p>{p.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <footer class="pv-foot">
+      <div class="pv-wrap pv-foot__in">
+        <p class="pv-foot__brand">Quartz <span>Made by <a href="https://timcordova.com">Tim</a></span></p>
+        <p class="pv-foot__quiet">
+          This site doesn't track you either. No cookies, no analytics and no third-party scripts.
+        </p>
+        <p class="pv-foot__links"><a href="https://github.com/riseordie-85">GitHub</a></p>
+      </div>
+    </footer>
+
+    <div class="pv-try" id="try" hidden>
+      <span class="pv-try__gem" aria-hidden="true"></span>
+      <span class="pv-try__text">Trying <strong id="try-name"></strong></span>
+      <a class="pv-btn pv-btn--small" id="try-get" href="#">Download</a>
+      <button class="pv-btn pv-btn--small pv-btn--ghost" id="try-reset">Reset</button>
     </div>
-    <dl class="promises">
-      <div>
-        <dt>No ads, no tracking</dt>
-        <dd>No ad networks, no analytics and no crash reporters phoning home. Nobody sees how you use the app.</dd>
-      </div>
-      <div>
-        <dt>Your data stays yours</dt>
-        <dd>Photos, notes and settings are stored on your device. If an app syncs, it syncs with a server you choose.</dd>
-      </div>
-      <div>
-        <dt>No accounts</dt>
-        <dd>There's no Quartz account to sign up for. Install the app and start using it.</dd>
-      </div>
-    </dl>
-  </section>
-</Base>
+    <div class="pv-toasts" id="toasts" aria-live="polite"></div>
+
+    <script type="application/json" id="factory-data" set:html={JSON.stringify(factoryApps)} />
+    <script type="application/json" id="apps-data" set:html={JSON.stringify(apps.map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color, light: a.light, tagline: a.tagline })))} />
+  </body>
+</html>
 
 <script>
-  // Light the matching crystal facet while an app row is hovered or focused.
-  const crystal = document.querySelector<SVGElement>('.crystal');
-  if (crystal) {
-    const set = (n?: string) =>
-      n ? crystal.setAttribute('data-active', n) : crystal.removeAttribute('data-active');
-    document.querySelectorAll<HTMLElement>('.apps li[data-facet]').forEach((li) => {
-      const n = li.dataset.facet;
-      li.addEventListener('mouseenter', () => set(n));
-      li.addEventListener('mouseleave', () => set());
-      li.addEventListener('focusin', () => set(n));
-      li.addEventListener('focusout', () => set());
+  type App = { id: string; name: string; gem: string; color: string; light: string; tagline: string };
+  const apps: App[] = JSON.parse(document.getElementById('apps-data')!.textContent || '[]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.body;
+  const orb = document.querySelector<HTMLElement>('[data-orb]')!;
+  let trying = false;
+
+  // ---------- Toasts ----------
+  function toast(message: string, color?: string) {
+    const box = document.getElementById('toasts')!;
+    const t = document.createElement('div');
+    t.className = 'pv-toast';
+    if (color) t.style.setProperty('--c', color);
+    t.innerHTML = '<span class="pv-toast__gem"></span><span></span>';
+    (t.lastChild as HTMLElement).textContent = message;
+    box.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 2800);
+    setTimeout(() => t.remove(), 3300);
+  }
+
+  // ---------- Septium: the active app colors the page ----------
+  function setSeptium(color: string, light: string) {
+    root.style.setProperty('--sep', color);
+    root.style.setProperty('--sep-light', light);
+    orb.style.setProperty('--sep', color);
+  }
+
+  let current = apps[0]?.id;
+  function select(id: string, opts: { from?: string } = {}) {
+    const app = apps.find((a) => a.id === id);
+    if (!app) return;
+    current = id;
+    if (!trying) setSeptium(app.color, app.light);
+
+    orb.querySelectorAll('[data-slot]').forEach((s) => s.classList.toggle('is-on', s.getAttribute('data-slot') === id));
+    orb.querySelectorAll('[data-spoke]').forEach((s) => s.classList.toggle('is-on', s.getAttribute('data-spoke') === id));
+    document.querySelector('[data-readout-gem]')!.textContent = app.gem + ' Septium';
+    document.querySelector('[data-readout-name]')!.textContent = app.name;
+    document.querySelector('[data-readout-tag]')!.textContent = app.tagline;
+
+    document.querySelectorAll<HTMLElement>('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
+    document.querySelectorAll<HTMLElement>('.pv-app').forEach((p) => {
+      const on = p.dataset.app === id;
+      if (on && p.hidden) {
+        p.hidden = false;
+        if (!reduced) p.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        startStage(p);
+      } else if (!on) {
+        p.hidden = true;
+      }
     });
-    crystal.querySelectorAll<SVGElement>('.facet').forEach((facet) => {
-      const n = facet.dataset.facet;
-      facet.addEventListener('mouseenter', () => set(n));
-      facet.addEventListener('mouseleave', () => set());
+    if (opts.from === 'orb') toast(`${app.name} slotted in`, app.color);
+  }
+
+  // Auto-cycle the orbment until someone picks a gem themselves.
+  let cycling = !reduced;
+  let cycleTimer = 0;
+  function stopCycle() {
+    cycling = false;
+    clearInterval(cycleTimer);
+  }
+  function startCycle() {
+    if (!cycling) return;
+    cycleTimer = window.setInterval(() => {
+      const i = apps.findIndex((a) => a.id === current);
+      select(apps[(i + 1) % apps.length].id);
+    }, 3200);
+  }
+
+  orb.querySelectorAll<SVGGElement>('[data-slot]').forEach((slot) => {
+    const id = slot.getAttribute('data-slot')!;
+    const pick = () => {
+      stopCycle();
+      select(id, { from: 'orb' });
+    };
+    slot.addEventListener('click', pick);
+    // Hovering or focusing a gem switches to it right away (and stops the auto-cycle).
+    const peek = () => {
+      stopCycle();
+      if (current !== id) select(id);
+    };
+    slot.addEventListener('mouseenter', peek);
+    slot.addEventListener('focus', peek);
+    slot.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        pick();
+      }
+    });
+  });
+  document.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) =>
+    tab.addEventListener('click', () => {
+      stopCycle();
+      select(tab.dataset.tab!);
+    }),
+  );
+
+  if (!reduced) {
+    orb.classList.add('is-assembling');
+    setTimeout(() => {
+      select(current!);
+      startCycle();
+    }, 2300);
+  } else {
+    select(current!);
+  }
+
+  // ---------- Screenshot stage: cross-fade through an app's screens ----------
+  const stageTimers = new WeakMap<HTMLElement, number>();
+  function startStage(panel: HTMLElement) {
+    const stage = panel.querySelector<HTMLElement>('[data-stage]');
+    if (!stage) return;
+    const shots = [...stage.querySelectorAll<HTMLElement>('[data-shot]')];
+    const dots = [...stage.querySelectorAll<HTMLElement>('.pv-dots span')];
+    if (shots.length < 2 || reduced) return;
+    clearInterval(stageTimers.get(stage));
+    let k = shots.findIndex((s) => !s.hidden);
+    stageTimers.set(
+      stage,
+      window.setInterval(() => {
+        if (panel.hidden) return clearInterval(stageTimers.get(stage));
+        shots[k].hidden = true;
+        dots[k]?.classList.remove('on');
+        k = (k + 1) % shots.length;
+        shots[k].hidden = false;
+        dots[k]?.classList.add('on');
+        shots[k].animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' });
+      }, 3000),
+    );
+  }
+
+  // ---------- Reveal on scroll ----------
+  if (!reduced && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (list) =>
+        list.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-in');
+            io.unobserve(e.target);
+          }
+        }),
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    document.querySelectorAll('[data-reveal]').forEach((el) => {
+      el.classList.add('will-reveal');
+      io.observe(el);
     });
   }
+
+  // ---------- Factory ----------
+  type Shot = { url: string; width: number; height: number };
+  type Theme = {
+    id: string; name: string; description?: string; credit?: string; added: string;
+    file: { name: string; url: string; size: number }; shots?: Shot[]; wallpaper?: string | null;
+    wall?: { colors?: string[]; solid?: string | null; angle?: number }; palette?: string[]; fonts?: string[];
+  };
+  type ExtraFile = { name: string; url: string; size: number; format: string };
+  type Extra = { id: string; type: 'wallpaper' | 'overlay' | 'font'; name: string; credit?: string; preview?: string | null; family?: string; files: ExtraFile[]; added?: string };
+  type Soon = { id: string; name: string; color: string; title: string; desc: string; art: string; repo: string | null };
+  type Item = { kind: 'theme' | 'wallpaper' | 'overlay' | 'font' | 'soon'; added: string; theme?: Theme; extra?: Extra; soon?: Soon };
+  const factoryApps: (Soon & { soon: boolean })[] = JSON.parse(document.getElementById('factory-data')!.textContent || '[]');
+
+  const themesUrl = new URL('/themes/catalog.json', location.href);
+  const extrasUrl = new URL('/extras/catalog.json', location.href);
+  let items: Item[] = [];
+
+  async function getJson(url: URL) {
+    try {
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch {
+      return null;
+    }
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function hexToHsl(hex: string) {
+    const m = hex.replace('#', '').match(/.{2}/g);
+    if (!m || m.length < 3) return { h: 0, s: 0, l: 0 };
+    const [r, g, b] = m.slice(0, 3).map((x) => parseInt(x, 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s, l };
+  }
+  // The theme's most vivid color becomes the page's Septium.
+  function accentOf(t: Theme) {
+    const colors = [...(t.palette ?? []), ...(t.wall?.colors ?? [])].filter((c) => /^#?[0-9a-f]{6}/i.test(c)).map((c) => (c.startsWith('#') ? c : '#' + c).slice(0, 7));
+    if (!colors.length) return null;
+    const vivid = (x: { s: number; l: number }) => x.s * (1 - Math.abs(x.l - 0.55));
+    const best = colors.map((c) => ({ c, ...hexToHsl(c) })).sort((a, b) => vivid(b) - vivid(a))[0];
+    const light = `hsl(${Math.round(best.h)} ${Math.round(Math.min(1, best.s) * 100)}% 82%)`;
+    return { color: best.c, light, all: colors };
+  }
+
+  function tryTheme(t: Theme) {
+    const a = accentOf(t);
+    if (!a) return toast("This theme doesn't carry colors to try.");
+    trying = true;
+    stopCycle();
+    setSeptium(a.color, a.light);
+    const bg = a.all.length > 1 ? `linear-gradient(${t.wall?.angle ?? 135}deg, ${a.all.slice(0, 3).join(', ')})` : a.color;
+    root.style.setProperty('--try-bg', bg);
+    root.classList.add('is-trying');
+    const bar = document.getElementById('try')!;
+    document.getElementById('try-name')!.textContent = t.name;
+    (document.getElementById('try-get') as HTMLAnchorElement).href = new URL(t.file.url, themesUrl).href;
+    bar.hidden = false;
+    toast(`Now wearing ${t.name}`, a.color);
+  }
+  document.getElementById('try-reset')!.addEventListener('click', () => {
+    trying = false;
+    root.classList.remove('is-trying');
+    document.getElementById('try')!.hidden = true;
+    select(current!);
+    toast('Back to the Quartz colors');
+  });
+
+  // Little illustrations for the coming-soon cards, drawn in each app's gem color.
+  const ART: Record<string, string> = {
+    stickers: '<span class="st st--star"></span><span class="st st--gem"></span><span class="st st--heart"></span><span class="st st--dot"></span>',
+    panels: '<span class="pn pn--a"><i></i><i></i></span><span class="pn pn--b"><i></i><i></i></span><span class="pn pn--c"><i></i><i></i></span>',
+    page: '<div class="pv-page"><span></span><span></span><span></span><i></i><i></i><i></i></div>',
+    shelf: '<div class="sh"><span style="--h:78%"></span><span style="--h:92%"></span><span style="--h:70%"></span><span style="--h:86%;--t:-6deg"></span><span style="--h:64%"></span><span style="--h:88%"></span></div>',
+  };
+
+  function card(item: Item) {
+    const c = el('article', `pv-card pv-card--${item.kind} pv-crystal`);
+    const pic = el('div', 'pv-card__pic');
+    const body = el('div', 'pv-card__body');
+    const actions = el('div', 'pv-card__actions');
+
+    if (item.kind === 'soon' && item.soon) {
+      const w = item.soon;
+      c.style.setProperty('--c', w.color);
+      c.classList.add('pv-card--soon');
+      pic.classList.add('pv-art', `pv-art--${w.art}`);
+      pic.innerHTML = ART[w.art] ?? '';
+      pic.append(el('span', 'pv-art__badge', 'Coming soon'));
+      body.append(el('p', 'pv-card__app', w.name), el('h3', '', w.title), el('p', 'pv-card__desc', `${w.desc} Coming to the Factory soon.`));
+      if (w.repo) {
+        const a = el('a', 'pv-btn pv-btn--small pv-btn--ghost', `Follow ${w.name}`);
+        a.setAttribute('href', `https://github.com/${w.repo}`);
+        actions.append(a);
+      }
+    } else if (item.theme) {
+      const t = item.theme;
+      const acc = accentOf(t);
+      c.style.setProperty('--c', acc?.color ?? '#2FA8FF');
+      const shot = t.shots?.[0]?.url ?? t.wallpaper ?? null;
+      if (shot) {
+        const img = el('img');
+        img.src = new URL(shot, themesUrl).href;
+        img.alt = '';
+        img.loading = 'lazy';
+        pic.append(img);
+      } else {
+        pic.style.background = acc && acc.all.length > 1 ? `linear-gradient(135deg, ${acc.all.slice(0, 3).join(', ')})` : acc?.color ?? '#1B2140';
+      }
+      pic.classList.add('pv-card__pic--phone');
+      body.append(el('p', 'pv-card__app', 'Quartz Launcher theme'), el('h3', '', t.name));
+      if (t.description) body.append(el('p', 'pv-card__desc', t.description.split('\n')[0]));
+      if (acc) {
+        const sw = el('div', 'pv-swatches');
+        acc.all.slice(0, 5).forEach((col) => {
+          const s = el('span');
+          s.style.background = col;
+          sw.append(s);
+        });
+        body.append(sw);
+      }
+      if (t.credit) body.append(el('p', 'pv-card__credit', `By ${t.credit}`));
+      const tryBtn = el('button', 'pv-btn pv-btn--small pv-btn--gem', 'Try this look');
+      tryBtn.addEventListener('click', () => tryTheme(t));
+      const dl = el('a', 'pv-btn pv-btn--small pv-btn--ghost', 'Download');
+      dl.setAttribute('href', new URL(t.file.url, themesUrl).href);
+      dl.setAttribute('download', '');
+      actions.append(tryBtn, dl);
+    } else if (item.extra) {
+      const x = item.extra;
+      c.style.setProperty('--c', '#C9D4EA');
+      pic.classList.add('pv-card__pic--eink');
+      if (x.preview) {
+        const img = el('img');
+        img.src = new URL(x.preview, extrasUrl).href;
+        img.alt = '';
+        img.loading = 'lazy';
+        pic.append(img);
+      } else {
+        pic.append(el('span', 'pv-card__none', x.type === 'font' ? x.family || x.name : x.name));
+      }
+      const label = x.type === 'wallpaper' ? 'QuartzInk wallpaper' : x.type === 'overlay' ? 'QuartzInk sleep overlay' : 'QuartzInk font';
+      body.append(el('p', 'pv-card__app', label), el('h3', '', x.name));
+      if (x.credit) body.append(el('p', 'pv-card__credit', `By ${x.credit}`));
+      const file = x.files?.[0];
+      if (file) {
+        const dl = el('a', 'pv-btn pv-btn--small pv-btn--ghost', 'Download');
+        dl.setAttribute('href', new URL(file.url, extrasUrl).href);
+        dl.setAttribute('download', '');
+        actions.append(dl);
+      }
+      const all = el('a', 'pv-card__link', 'Install from your reader');
+      all.setAttribute('href', '/quartzink/');
+      actions.append(all);
+    }
+    c.append(pic, body, actions);
+    return c;
+  }
+
+  // Which app each kind of add-on belongs to, and the type filters shown for that app.
+  const APP_OF: Record<string, string> = { theme: 'launcher', wallpaper: 'quartzink', overlay: 'quartzink', font: 'quartzink' };
+  const appOf = (i: Item) => (i.kind === 'soon' ? i.soon!.id : APP_OF[i.kind]);
+  const TYPES: Record<string, { id: string; label: string }[]> = {
+    quartzink: [
+      { id: 'all', label: 'All' },
+      { id: 'wallpaper', label: 'Wallpapers' },
+      { id: 'overlay', label: 'Sleep overlays' },
+      { id: 'font', label: 'Fonts' },
+    ],
+  };
+  let appFilter = 'all';
+  let typeFilter = 'all';
+
+  function renderTypes() {
+    const box = document.getElementById('types')!;
+    const types = TYPES[appFilter];
+    box.textContent = '';
+    box.hidden = !types;
+    if (!types) return;
+    types.forEach((t) => {
+      const count = t.id === 'all' ? items.filter((i) => appOf(i) === appFilter).length : items.filter((i) => i.kind === t.id).length;
+      const b = el('button', 'pv-chip' + (t.id === typeFilter ? ' is-on' : ''));
+      b.append(document.createTextNode(t.label));
+      const n = el('span', 'pv-chip__n', String(count));
+      b.append(n);
+      b.addEventListener('click', () => {
+        typeFilter = t.id;
+        renderTypes();
+        render();
+      });
+      box.append(b);
+    });
+    if (!reduced) box.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+  }
+
+  function render() {
+    const shelf = document.getElementById('shelf')!;
+    shelf.textContent = '';
+    const pool = appFilter === 'all' ? [...items.filter((i) => i.kind !== 'soon').slice(0, 9), ...items.filter((i) => i.kind === 'soon')] : items;
+    const shown = pool
+      .filter((i) => appFilter === 'all' || appOf(i) === appFilter)
+      .filter((i) => typeFilter === 'all' || i.kind === typeFilter)
+      .slice(0, appFilter === 'all' ? 16 : 24);
+    if (!shown.length) {
+      shelf.append(el('p', 'pv-shelf__loading', 'Nothing here yet. New looks are added often.'));
+      return;
+    }
+    shown.forEach((item, i) => {
+      const c = card(item);
+      if (!reduced) c.style.animationDelay = `${i * 60}ms`;
+      shelf.append(c);
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-app-filter]').forEach((b) =>
+    b.addEventListener('click', () => {
+      appFilter = b.dataset.appFilter!;
+      typeFilter = 'all';
+      document.querySelectorAll<HTMLElement>('[data-app-filter]').forEach((x) => {
+        x.classList.toggle('is-on', x === b);
+        x.setAttribute('aria-selected', String(x === b));
+      });
+      renderTypes();
+      render();
+    }),
+  );
+
+  (async () => {
+    const [themes, extras] = await Promise.all([getJson(themesUrl), getJson(extrasUrl)]);
+    const t: Item[] = (themes?.themes ?? themes?.items ?? []).map((theme: Theme) => ({ kind: 'theme', added: theme.added ?? '', theme }));
+    const x: Item[] = (extras?.items ?? []).map((extra: Extra) => ({ kind: extra.type, added: extra.added ?? '', extra }));
+    // Keep the order set in /admin/, but mix the shelves so the first row shows a bit of everything.
+    const mixed: Item[] = [];
+    while (t.length || x.length) {
+      if (t.length) mixed.push(t.shift()!);
+      if (t.length) mixed.push(t.shift()!);
+      if (x.length) mixed.push(x.shift()!);
+    }
+    const soon: Item[] = factoryApps.filter((w) => w.soon).map((w) => ({ kind: 'soon', added: '', soon: w }));
+    items = [...mixed, ...soon];
+    render();
+  })();
 </script>
 
-<style>
-  .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 2rem;
-    padding-block: clamp(2rem, 6vw, 4.5rem) clamp(3rem, 7vw, 5rem);
+<style is:global>
+  .pv {
+    --ink: #0B0D18;
+    --ink-2: #121628;
+    --brass-1: #FFF1C4;
+    --brass-2: #E3BB68;
+    --brass-3: #A9772F;
+    --brass: linear-gradient(135deg, #FFF1C4, #E3BB68 30%, #A9772F 58%, #EDCB80 82%, #7A5421);
+    --text: #EEF0FA;
+    --muted: #A8AEC8;
+    --line: rgb(238 240 250 / 0.1);
+    --display: 'Cinzel Variable', 'Cinzel', Georgia, serif;
+    background: var(--ink);
+    color: var(--text);
+    overflow-x: hidden;
   }
-  h1 {
-    font-size: var(--step-5);
-    font-weight: 300;
-    line-height: 1.02;
-    letter-spacing: -0.03em;
-    max-width: 11ch;
-  }
-  .lede {
-    margin-block: 1.75rem 2.25rem;
-    max-width: 34rem;
-    font-size: var(--step-1);
-    line-height: 1.55;
-    color: var(--muted);
-  }
-  .hero__art { margin-right: calc(-1 * var(--gutter)); }
+  .pv .skip { position: absolute; left: -999px; }
+  .pv .skip:focus { left: 1rem; top: 1rem; z-index: 99; background: #fff; color: #000; padding: 0.5rem 1rem; border-radius: 8px; }
+  .pv :focus-visible { outline: 2px solid var(--sep-light); outline-offset: 3px; }
+  .pv [hidden] { display: none !important; }
+  .pv-wrap { width: min(100% - 2 * clamp(1.1rem, 4vw, 2.5rem), 78rem); margin-inline: auto; }
 
-  .promises {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2rem;
-    margin: 0;
+  /* Background: the active Septium glows behind everything, over a faint hex lattice. */
+  .pv-bg {
+    position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(60rem 40rem at 78% -10%, color-mix(in oklab, var(--sep) 28%, transparent), transparent 70%),
+      radial-gradient(50rem 40rem at -10% 60%, color-mix(in oklab, var(--sep) 12%, transparent), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='97' viewBox='0 0 84 97'%3E%3Cpath d='M42 1 83 24.5v48L42 96 1 72.5v-48z' fill='none' stroke='%23E3BB68' stroke-opacity='.06'/%3E%3C/svg%3E"),
+      var(--ink);
+    transition: background 0.8s ease;
   }
-  .promises div { border-top: 2px solid var(--line-strong); padding-top: 1.1rem; }
-  dt { font-size: var(--step-1); font-weight: 460; margin-bottom: 0.5rem; }
-  dd { margin: 0; color: var(--muted); max-width: 30ch; }
+  .pv-try-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--try-bg, transparent); opacity: 0; transition: opacity 0.8s ease; }
+  .pv.is-trying .pv-try-bg { opacity: 0.16; }
 
-  @media (max-width: 52rem) {
-    .hero { grid-template-columns: 1fr; }
-    .hero__art { order: -1; max-width: 26rem; margin: 0 auto; }
-    .promises { grid-template-columns: 1fr; }
+  /* Header */
+  .pv-top {
+    position: sticky; top: 0; z-index: 30;
+    background: rgb(11 13 24 / 0.72);
+    backdrop-filter: blur(16px) saturate(1.3);
+    border-bottom: 1px solid var(--line);
+  }
+  .pv-top__in { display: flex; align-items: center; gap: 1.5rem; padding-block: 0.85rem; }
+  .pv-brand { display: inline-flex; align-items: center; gap: 0.65rem; text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 1.25rem; letter-spacing: 0.14em; }
+  .pv-brand__gem { fill: var(--sep); transition: fill 0.7s ease; }
+  .pv-nav { display: flex; gap: clamp(1rem, 2.5vw, 2rem); margin-left: auto; }
+  .pv-nav a { color: var(--muted); text-decoration: none; font-weight: 450; transition: color 0.2s; }
+  .pv-nav a:hover { color: var(--text); }
+
+  /* Buttons */
+  .pv-btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.85rem 1.5rem; border-radius: 999px; border: 0; cursor: pointer;
+    font: inherit; font-weight: 560; text-decoration: none; color: #0B0D18;
+    background: linear-gradient(135deg, #FFF1C4, #E3BB68 45%, #B9873A);
+    box-shadow: 0 8px 30px -10px rgb(227 187 104 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.6);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s;
+  }
+  .pv-btn:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 14px 36px -10px rgb(227 187 104 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.6); }
+  .pv-btn--ghost { background: rgb(255 255 255 / 0.04); color: var(--text); box-shadow: inset 0 0 0 1px rgb(227 187 104 / 0.45); }
+  .pv-btn--ghost:hover { background: rgb(227 187 104 / 0.1); box-shadow: inset 0 0 0 1px rgb(227 187 104 / 0.8); }
+  .pv-btn--gem { background: var(--c, var(--sep)); color: #0B0D18; box-shadow: 0 10px 30px -10px var(--c, var(--sep)), inset 0 1px 0 rgb(255 255 255 / 0.45); }
+  .pv-btn--gem:hover { box-shadow: 0 14px 40px -8px var(--c, var(--sep)), inset 0 1px 0 rgb(255 255 255 / 0.45); }
+  .pv-btn--small { padding: 0.55rem 1.05rem; font-size: 0.92rem; }
+
+  /* Crystal cards: glass with a prismatic edge in the card's Septium and brass. */
+  .pv-crystal {
+    --c: var(--sep);
+    position: relative;
+    background: linear-gradient(150deg, rgb(32 38 64 / 0.72), rgb(14 17 32 / 0.86));
+    border-radius: 22px;
+    box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    backdrop-filter: blur(14px);
+  }
+  .pv-crystal::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(125deg, color-mix(in oklab, var(--c) 85%, white), transparent 40%, transparent 62%, rgb(227 187 104 / 0.65));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: 0.7;
   }
 
-  .why {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
-    gap: 1.5rem 3rem;
-    align-items: start;
+  /* Hero */
+  .pv-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: clamp(1rem, 4vw, 3rem); padding-block: clamp(2rem, 6vw, 4.5rem) clamp(2.5rem, 6vw, 5rem); }
+  .pv-kicker { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.95rem; border-radius: 999px; background: rgb(227 187 104 / 0.1); box-shadow: inset 0 0 0 1px rgb(227 187 104 / 0.35); color: var(--brass-1); font-size: 0.92rem; }
+  .pv-dot { width: 0.55rem; height: 0.55rem; transform: rotate(45deg); background: var(--sep); box-shadow: 0 0 12px var(--sep); transition: background 0.7s; }
+  .pv-h1 {
+    margin-top: 1.4rem;
+    font-family: var(--display); font-weight: 700; letter-spacing: 0.01em;
+    font-size: clamp(2.7rem, 6vw, 5rem); line-height: 1.02;
+    background: linear-gradient(180deg, #FFFFFF 10%, #F3E2B4 55%, #D3A552);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-wrap: balance;
   }
-  .why__text { max-width: 38rem; }
-  .why__text :global(p) { font-size: var(--step-1); line-height: 1.65; color: var(--muted); }
-  .why__text :global(p:first-child) { color: var(--text); font-size: var(--step-2); line-height: 1.35; }
-  .why__text :global(p + p) { margin-top: 1.1em; }
-  .why__text .why__sign { margin-top: 1.75rem; color: var(--text); font-size: var(--step-1); }
-  .why__text .why__sign::before { content: '— '; }
-  @media (max-width: 52rem) {
-    .why { grid-template-columns: 1fr; }
+  .pv-lede { margin-top: 1.4rem; max-width: 34rem; font-size: clamp(1.1rem, 1.6vw, 1.3rem); line-height: 1.6; color: var(--muted); }
+  .pv-ctas { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 2rem; }
+  .pv-trust { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin: 2rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.95rem; }
+  .pv-trust li { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .pv-trust li::before { content: ''; width: 0.45rem; height: 0.45rem; transform: rotate(45deg); background: linear-gradient(135deg, #FFF1C4, #B9873A); }
+  .pv-hero__orb { position: relative; }
+  .pv-readout { display: grid; justify-items: center; gap: 0.15rem; margin-top: 0.2rem; text-align: center; min-height: 5.4rem; }
+  .pv-readout__gem { font-size: 0.85rem; letter-spacing: 0.12em; color: var(--sep-light); transition: color 0.6s; }
+  .pv-readout__name { font-family: var(--display); font-weight: 600; font-size: 1.5rem; }
+  .pv-readout__tag { color: var(--muted); max-width: 30rem; }
+
+  /* Sections */
+  .pv-section { padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+  .pv-head { max-width: 44rem; margin-bottom: 2.2rem; }
+  .pv-head p { margin-top: 0.8rem; color: var(--muted); font-size: 1.1rem; }
+  .pv-head--split { max-width: none; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 3rem; }
+  .pv-head--split > div:first-child { max-width: 38rem; }
+  .pv-head--center { margin-inline: auto; text-align: center; }
+  .pv-h2 { font-family: var(--display); font-weight: 650; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: 0.01em; line-height: 1.1; }
+  .pv-h2::after { content: ''; display: block; width: 4.5rem; height: 2px; margin-top: 0.9rem; background: linear-gradient(90deg, #FFF1C4, #B9873A, transparent); }
+  .pv-head--center .pv-h2::after { margin-inline: auto; background: linear-gradient(90deg, transparent, #E3BB68, transparent); width: 7rem; }
+
+  /* Suite: slot tabs */
+  .pv-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.8rem; margin-bottom: 1.2rem; }
+  .pv-slot {
+    --c: var(--sep);
+    display: grid; justify-items: center; gap: 0.35rem; padding: 1rem 0.5rem 0.9rem;
+    border: 0; border-radius: 18px; cursor: pointer; color: var(--text); font: inherit;
+    background: rgb(255 255 255 / 0.03); box-shadow: inset 0 0 0 1px var(--line);
+    transition: transform 0.25s ease, background 0.25s, box-shadow 0.25s;
+  }
+  .pv-slot:hover { transform: translateY(-3px); background: rgb(255 255 255 / 0.05); }
+  .pv-slot[aria-selected='true'] { background: color-mix(in oklab, var(--c) 12%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c) 70%, transparent), 0 14px 40px -18px var(--c); }
+  .pv-slot__socket { position: relative; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #1B1F33, #05060C 70%); box-shadow: 0 0 0 3.5px #C99A45, 0 0 0 4.5px #FFF1C4, inset 0 2px 6px rgb(0 0 0 / 0.8); }
+  .pv-slot__gem { width: 1.7rem; height: 1.95rem; background: var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); box-shadow: inset -6px -6px 0 rgb(0 0 0 / 0.22); position: relative; transition: transform 0.3s cubic-bezier(.2,.8,.2,1.4); }
+  .pv-slot__gem::after { content: ''; position: absolute; inset: 0; background: linear-gradient(150deg, rgb(255 255 255 / 0.55), transparent 45%); }
+  .pv-slot:hover .pv-slot__gem, .pv-slot[aria-selected='true'] .pv-slot__gem { transform: scale(1.12); filter: drop-shadow(0 0 8px var(--c)); }
+  .pv-slot__name { font-weight: 560; margin-top: 0.3rem; }
+  .pv-slot__status, .pv-app__status { font-size: 0.8rem; color: var(--muted); }
+  .pv-slot__status[data-status='released']::before, .pv-app__status[data-status='released']::before { content: '● '; color: var(--c); }
+  .pv-slot__status[data-status='in-development']::before, .pv-app__status[data-status='in-development']::before { content: '○ '; color: var(--c); }
+
+  /* Suite: inspector */
+  .pv-inspector { --c: var(--sep); padding: clamp(1.4rem, 3.5vw, 2.6rem); overflow: hidden; }
+  .pv-app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
+  .pv-app__gem { color: var(--cl); font-size: 0.85rem; letter-spacing: 0.12em; }
+  .pv-app__name { font-family: var(--display); font-weight: 650; font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; margin-top: 0.3rem; }
+  .pv-app__tag { margin-top: 0.6rem; font-size: 1.2rem; color: var(--cl); }
+  .pv-app__sum { margin-top: 0.9rem; color: var(--muted); }
+  .pv-app__feats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin: 1.4rem 0 0; padding: 0; list-style: none; }
+  .pv-app__feats li { padding: 0.8rem 0.9rem; border-radius: 14px; background: rgb(255 255 255 / 0.035); box-shadow: inset 0 0 0 1px var(--line); }
+  .pv-app__feats strong { display: block; font-weight: 560; }
+  .pv-app__feats strong::before { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.5rem; transform: rotate(45deg) translateY(-2px); background: var(--c); }
+  .pv-app__feats span { display: block; margin-top: 0.25rem; font-size: 0.9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pv-app__about p { margin-top: 1rem; color: var(--muted); }
+  .pv-app__privacy { margin-top: 1.3rem; padding-left: 1.6rem; position: relative; color: var(--text); font-size: 0.95rem; }
+  .pv-app__privacy::before { content: ''; position: absolute; left: 0; top: 0.15rem; width: 1rem; height: 1.15rem; background: #1FD99A; clip-path: polygon(50% 0, 100% 18%, 100% 55%, 50% 100%, 0 55%, 0 18%); }
+  .pv-app__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.6rem; }
+
+  .pv-app__stage { position: relative; display: grid; place-items: center; min-height: clamp(18rem, 34vw, 26rem); padding: 1rem; border-radius: 18px; background: radial-gradient(closest-side, color-mix(in oklab, var(--c) 30%, transparent), transparent); }
+  .pv-frame { margin: 0; width: min(100%, calc(clamp(17rem, 30vw, 24rem) * var(--ar))); aspect-ratio: var(--ar); border-radius: 18px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 0 0 6px #0D0F1A, 0 0 0 7px rgb(227 187 104 / 0.4), 0 40px 70px -30px rgb(0 0 0 / 0.9); }
+  .pv-frame img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .pv-frame--phone { border-radius: 26px; }
+  .pv-frame--eink { background: #E7E4DC; padding: 0; border-radius: 14px; box-shadow: 0 0 0 10px #D4D0C6, 0 0 0 11px rgb(227 187 104 / 0.45), 0 40px 70px -30px rgb(0 0 0 / 0.9); }
+  .pv-frame--eink img { filter: grayscale(1) contrast(0.92) brightness(1.02); mix-blend-mode: multiply; }
+  .pv-frame--soon { --ar: 0.62; display: grid; place-items: center; gap: 1rem; align-content: center; background: radial-gradient(circle at 50% 40%, #1A1F38, #0B0D18); }
+  .pv-soon__gem { width: 5rem; height: 5.7rem; background: var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 18px var(--c)); animation: pv-float 4s ease-in-out infinite; }
+  .pv-soon__text { color: var(--muted); font-size: 0.95rem; }
+  @keyframes pv-float { 50% { transform: translateY(-8px); } }
+  .pv-dots { position: absolute; bottom: 0.2rem; display: flex; gap: 0.4rem; }
+  .pv-dots span { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: rgb(255 255 255 / 0.25); transition: background 0.3s, transform 0.3s; }
+  .pv-dots span.on { background: var(--c); transform: scale(1.3); }
+
+  /* Factory */
+  .pv-wf { display: grid; gap: 0.9rem; margin: -0.6rem 0 2rem; }
+  .pv-apps { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .pv-apptab {
+    --c: #E3BB68;
+    display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.55rem 1.1rem 0.55rem 0.6rem;
+    border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 520; color: var(--text);
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--line);
+    transition: background 0.25s, box-shadow 0.25s, transform 0.25s;
+  }
+  .pv-apptab:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 70%, transparent); }
+  .pv-apptab.is-on { background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--c), 0 12px 30px -16px var(--c); }
+  .pv-apptab em { font-style: normal; font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: color-mix(in oklab, var(--c) 30%, transparent); color: color-mix(in oklab, var(--c) 40%, white); }
+  .pv-apptab__gem { position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #1B1F33, #05060C 70%); box-shadow: 0 0 0 2.5px #C99A45, 0 0 0 3.2px #FFF1C4; }
+  .pv-apptab__gem::after { content: ''; width: 0.95rem; height: 1.1rem; background: linear-gradient(150deg, rgb(255 255 255 / 0.5), transparent 50%), var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); transition: transform 0.3s cubic-bezier(.2,.8,.2,1.4); }
+  .pv-apptab__gem--all::after { background: conic-gradient(#FF4F7B, #FFB020, #1FD99A, #2FA8FF, #9D6BFF, #FF4F7B); }
+  .pv-apptab.is-on .pv-apptab__gem::after, .pv-apptab:hover .pv-apptab__gem::after { transform: scale(1.18); filter: drop-shadow(0 0 6px var(--c)); }
+  .pv-types { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-left: 0.4rem; }
+  .pv-types .pv-chip { --c: #C9D4EA; }
+  .pv-chip__n { margin-left: 0.45rem; font-size: 0.78rem; color: var(--muted); }
+  .pv-chip { --c: #E3BB68; border: 0; cursor: pointer; font: inherit; font-size: 0.92rem; color: var(--text); padding: 0.5rem 0.95rem; border-radius: 999px; background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--line); transition: background 0.2s, box-shadow 0.2s; }
+  .pv-chip em { font-style: normal; font-size: 0.75rem; margin-left: 0.35rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgb(157 107 255 / 0.25); color: #D6C3FF; }
+  .pv-chip:hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 70%, transparent); }
+  .pv-chip.is-on { background: color-mix(in oklab, var(--c) 18%, transparent); box-shadow: inset 0 0 0 1.5px var(--c); }
+
+  .pv-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1.2rem; }
+  .pv-shelf__loading { grid-column: 1 / -1; color: var(--muted); padding: 2rem 0; }
+  .pv-shelf__more { display: flex; gap: 1.5rem; margin-top: 1.8rem; }
+  .pv-shelf__more a { color: var(--brass-2); }
+  .pv-card { display: flex; flex-direction: column; overflow: hidden; animation: pv-card-in 0.55s cubic-bezier(.2,.8,.2,1) both; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+  .pv-card:hover { transform: translateY(-6px) rotate(-0.4deg); box-shadow: 0 30px 60px -30px var(--c), inset 0 1px 0 rgb(255 255 255 / 0.08); }
+  @keyframes pv-card-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+  .pv-card__pic { position: relative; aspect-ratio: 4 / 5; margin: 0.8rem 0.8rem 0; border-radius: 16px; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--c) 35%, #10142A), #0B0D18); }
+  .pv-card__pic img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+  .pv-card:hover .pv-card__pic img { transform: scale(1.05); }
+  .pv-card__pic--eink { background: #E7E4DC; box-shadow: inset 0 0 0 8px #D4D0C6; }
+  .pv-card__pic--eink img { filter: grayscale(1) contrast(0.92); mix-blend-mode: multiply; padding: 8px; object-fit: contain; }
+  .pv-card__none { color: #3A3834; font-family: var(--display); font-size: 1.4rem; text-align: center; padding: 1rem; }
+  .pv-card__body { padding: 1rem 1.1rem 0; flex: 1; }
+  .pv-card__app { font-size: 0.8rem; letter-spacing: 0.06em; color: color-mix(in oklab, var(--c) 80%, white); }
+  .pv-card h3 { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin-top: 0.25rem; }
+  .pv-card__desc { margin-top: 0.4rem; color: var(--muted); font-size: 0.92rem; }
+  .pv-card__credit { margin-top: 0.5rem; color: var(--muted); font-size: 0.85rem; }
+  .pv-swatches { display: flex; gap: 0.3rem; margin-top: 0.7rem; }
+  .pv-swatches span { width: 1.1rem; height: 1.1rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); }
+  .pv-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 1rem 1.1rem 1.1rem; }
+  .pv-card__link { font-size: 0.85rem; color: var(--muted); }
+  .pv-art { background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 30%, #141933), #0B0D18 75%); }
+  .pv-art__badge { position: absolute; top: 0.7rem; left: 0.7rem; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.78rem; background: rgb(11 13 24 / 0.7); color: color-mix(in oklab, var(--c) 45%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 60%, transparent); }
+  .pv-card--soon .pv-card__pic > :not(.pv-art__badge) { animation: pv-float 5s ease-in-out infinite; }
+  /* Stickers */
+  .pv-art--stickers { position: relative; }
+  .st { position: absolute; display: block; box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.7); }
+  .st--star { width: 38%; aspect-ratio: 1; left: 12%; top: 18%; background: #FFD15C; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); filter: drop-shadow(0 0 0 #fff) drop-shadow(3px 3px 0 #fff) drop-shadow(-3px -3px 0 #fff); transform: rotate(-12deg); }
+  .st--gem { width: 30%; aspect-ratio: 0.87; right: 14%; top: 22%; background: linear-gradient(150deg, rgb(255 255 255 / 0.6), transparent 50%), var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); transform: rotate(10deg); }
+  .st--heart { width: 30%; aspect-ratio: 1; left: 34%; bottom: 14%; background: #FF6B9A; clip-path: path('M50 90 C 10 60 0 35 18 20 C 32 9 46 16 50 28 C 54 16 68 9 82 20 C 100 35 90 60 50 90 Z'); transform: rotate(8deg) scale(1.4); transform-origin: center; }
+  .st--dot { width: 18%; aspect-ratio: 1; right: 18%; bottom: 22%; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 6px #1FD99A; }
+  /* Editor panels */
+  .pv-art--panels { position: relative; }
+  .pn { position: absolute; display: grid; gap: 0.4rem; align-content: start; width: 52%; aspect-ratio: 1.25; padding: 0.7rem; border-radius: 10px; background: #151A30; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 16px 30px -12px rgb(0 0 0 / 0.8); }
+  .pn i { display: block; height: 0.45rem; border-radius: 3px; background: var(--c); opacity: 0.8; }
+  .pn i + i { width: 60%; opacity: 0.35; background: #fff; }
+  .pn--a { left: 10%; top: 14%; transform: rotate(-6deg); }
+  .pn--b { right: 8%; top: 30%; background: #1E1530; transform: rotate(5deg); }
+  .pn--b i:first-child { background: #FF4F7B; }
+  .pn--c { left: 22%; bottom: 10%; background: #0F2622; transform: rotate(-2deg); }
+  .pn--c i:first-child { background: #1FD99A; }
+  /* Reader shelf */
+  .sh { position: relative; display: flex; align-items: flex-end; gap: 4%; width: 76%; height: 52%; padding: 0 4%; border-bottom: 6px solid #C99A45; box-shadow: 0 8px 0 -2px #6E4A1B; }
+  .sh span { flex: 1; height: var(--h); border-radius: 3px 3px 1px 1px; background: linear-gradient(90deg, rgb(0 0 0 / 0.25), transparent 30%), var(--c); transform: rotate(var(--t, 0deg)); transform-origin: bottom left; }
+  .sh span:nth-child(2) { background: linear-gradient(90deg, rgb(0 0 0 / 0.25), transparent 30%), #FFB020; }
+  .sh span:nth-child(4) { background: linear-gradient(90deg, rgb(0 0 0 / 0.25), transparent 30%), #9D6BFF; }
+  .sh span:nth-child(5) { background: linear-gradient(90deg, rgb(0 0 0 / 0.25), transparent 30%), #2FA8FF; }
+  .pv-page { width: 62%; aspect-ratio: 3 / 4; border-radius: 6px 12px 12px 6px; background: #F4EFFF; box-shadow: -6px 0 0 var(--c), 0 18px 40px -16px rgb(0 0 0 / 0.8); padding: 1rem; display: grid; align-content: start; gap: 0.55rem; transform: rotate(-4deg); }
+  .pv-page span { height: 0.5rem; border-radius: 4px; background: var(--c); opacity: 0.55; }
+  .pv-page span:first-child { width: 60%; opacity: 0.9; height: 0.7rem; }
+  .pv-page i { height: 1px; background: rgb(60 40 110 / 0.25); }
+
+  /* Why Quartz */
+  .pv-why { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 2rem 4rem; align-items: start; }
+  .pv-why__mark { width: 9rem; height: 9rem; margin-top: 2rem; filter: drop-shadow(0 0 24px color-mix(in oklab, var(--sep) 60%, transparent)); animation: pv-float 5s ease-in-out infinite; }
+  .pv-why__text { max-width: 40rem; }
+  .pv-why__text p { color: var(--muted); font-size: 1.15rem; line-height: 1.7; }
+  .pv-why__text p:first-child { font-family: var(--display); font-weight: 600; color: var(--text); font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.3; }
+  .pv-why__text p + p { margin-top: 1.1em; }
+  .pv-why__text .pv-why__sign { margin-top: 1.8rem; color: var(--brass-1); font-family: var(--display); font-size: 1.3rem; }
+  .pv-why__sign::before { content: '— '; }
+
+  /* Promise */
+  .pv-promises { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  .pv-promise { padding: 1.6rem 1.4rem; transition: transform 0.3s ease; }
+  .pv-promise:hover { transform: translateY(-4px); }
+  .pv-promise__gem { display: block; width: 2.4rem; height: 2.75rem; background: var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 12px var(--c)); position: relative; }
+  .pv-promise__gem::after { content: ''; position: absolute; inset: 0; background: linear-gradient(150deg, rgb(255 255 255 / 0.55), transparent 50%); }
+  .pv-promise h3 { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin-top: 1.1rem; }
+  .pv-promise p { margin-top: 0.5rem; color: var(--muted); font-size: 0.95rem; }
+
+  /* Footer */
+  .pv-foot { border-top: 1px solid var(--line); padding-block: 2.5rem 3rem; color: var(--muted); }
+  .pv-foot__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+  .pv-foot__brand { font-family: var(--display); font-weight: 700; letter-spacing: 0.14em; color: var(--text); }
+  .pv-foot__brand span { font-family: 'Jost Variable', sans-serif; font-weight: 400; letter-spacing: 0; color: var(--muted); margin-left: 0.8rem; }
+  .pv-foot__quiet { font-size: 0.92rem; }
+
+  /* Try-on bar and toasts */
+  .pv-try { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0.7rem 0.6rem 1rem; border-radius: 999px; background: rgb(14 17 32 / 0.88); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgb(227 187 104 / 0.5), 0 20px 50px -20px rgb(0 0 0 / 0.9); animation: pv-pop 0.45s cubic-bezier(.2,.8,.2,1.3) both; white-space: nowrap; }
+  .pv-try[hidden] { display: none; }
+  .pv-try__gem, .pv-toast__gem { width: 0.75rem; height: 0.75rem; transform: rotate(45deg); background: var(--c, var(--sep)); box-shadow: 0 0 12px var(--c, var(--sep)); flex: none; }
+  @keyframes pv-pop { from { opacity: 0; transform: translate(-50%, 20px) scale(0.95); } }
+  .pv-toasts { position: fixed; top: 5rem; right: 1.2rem; z-index: 45; display: grid; gap: 0.5rem; pointer-events: none; }
+  .pv-toast { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1.1rem; border-radius: 14px; background: rgb(14 17 32 / 0.92); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgb(227 187 104 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.9); font-size: 0.95rem; animation: pv-toast-in 0.35s cubic-bezier(.2,.8,.2,1.2) both; transition: opacity 0.4s, transform 0.4s; }
+  .pv-toast.out { opacity: 0; transform: translateY(-8px); }
+  @keyframes pv-toast-in { from { opacity: 0; transform: translateX(20px); } }
+
+  /* Reveal on scroll */
+  .will-reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i, 0) * 90ms); }
+  .will-reveal.is-in { opacity: 1; transform: none; }
+
+  @media (max-width: 60rem) {
+    .pv-hero { grid-template-columns: 1fr; }
+    .pv-hero__orb { max-width: 30rem; margin-inline: auto; width: 100%; }
+    .pv-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pv-app { grid-template-columns: 1fr; }
+    .pv-app__stage { order: -1; }
+    .pv-why { grid-template-columns: 1fr; }
+    .pv-why__mark { display: none; }
+    .pv-promises { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 40rem) {
+    .pv-nav { display: none; }
+    .pv-top .pv-btn--small { margin-left: auto; }
+    .pv-app__feats { grid-template-columns: 1fr; }
+    .pv-promises { grid-template-columns: 1fr; }
+    .pv-try { left: 0.8rem; right: 0.8rem; transform: none; justify-content: space-between; }
+    @keyframes pv-pop { from { opacity: 0; transform: translateY(20px); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pv *, .pv *::before, .pv *::after { animation: none !important; transition: none !important; }
   }
 </style>
