@@ -77,6 +77,13 @@ const apps = await Promise.all(
   }),
 );
 const first = apps[0];
+const gemOf = (id: string) => apps.find((a) => a.id === id)!;
+// Apps with add-ons in the Workshop, and the kinds of add-on each one has.
+const workshopApps = [
+  { id: 'launcher', name: gemOf('launcher').name, color: gemOf('launcher').color, soon: false },
+  { id: 'quartzink', name: gemOf('quartzink').name, color: gemOf('quartzink').color, soon: false },
+  { id: 'notes', name: gemOf('notes').name, color: gemOf('notes').color, soon: true },
+];
 ---
 
 <!doctype html>
@@ -233,22 +240,29 @@ const first = apps[0];
 
       <!-- Workshop -->
       <section class="pv-section pv-wrap" id="workshop" aria-labelledby="workshop-title">
-        <div class="pv-head pv-head--split" data-reveal>
-          <div>
-            <h2 id="workshop-title" class="pv-h2">The Workshop</h2>
-            <p>
-              Free looks and add-ons made for Quartz. Try a Launcher theme right here: it recolors this page before you
-              download a thing.
-            </p>
+        <div class="pv-head" data-reveal>
+          <h2 id="workshop-title" class="pv-h2">The Workshop</h2>
+          <p>
+            Free looks and add-ons made for Quartz. Pick an app to see what's made for it. Launcher themes can be tried on
+            right here: they recolor this page before you download a thing.
+          </p>
+        </div>
+
+        <div class="pv-wf" data-reveal>
+          <div class="pv-apps" role="tablist" aria-label="Show add-ons for">
+            <button class="pv-apptab is-on" role="tab" aria-selected="true" data-app-filter="all" style="--c:#E3BB68">
+              <span class="pv-apptab__gem pv-apptab__gem--all" aria-hidden="true"></span>
+              <span>Everything</span>
+            </button>
+            {workshopApps.map((w) => (
+              <button class="pv-apptab" role="tab" aria-selected="false" data-app-filter={w.id} style={`--c:${w.color}`}>
+                <span class="pv-apptab__gem" aria-hidden="true"></span>
+                <span>{w.name}</span>
+                {w.soon && <em>Soon</em>}
+              </button>
+            ))}
           </div>
-          <div class="pv-filters" role="group" aria-label="Show">
-            <button class="pv-chip is-on" data-filter="all">Everything</button>
-            <button class="pv-chip" data-filter="theme" style="--c:#2FA8FF">Launcher themes</button>
-            <button class="pv-chip" data-filter="wallpaper" style="--c:#C9D4EA">Wallpapers</button>
-            <button class="pv-chip" data-filter="overlay" style="--c:#C9D4EA">Sleep overlays</button>
-            <button class="pv-chip" data-filter="font" style="--c:#C9D4EA">Fonts</button>
-            <button class="pv-chip" data-filter="soon" style="--c:#9D6BFF">Notes templates <em>Soon</em></button>
-          </div>
+          <div class="pv-types" id="types" role="group" aria-label="Type" hidden></div>
         </div>
 
         <div class="pv-shelf" id="shelf" aria-live="polite">
@@ -400,6 +414,13 @@ const first = apps[0];
       select(id, { from: 'orb' });
     };
     slot.addEventListener('click', pick);
+    // Hovering or focusing a gem switches to it right away (and stops the auto-cycle).
+    const peek = () => {
+      stopCycle();
+      if (current !== id) select(id);
+    };
+    slot.addEventListener('mouseenter', peek);
+    slot.addEventListener('focus', peek);
     slot.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -480,7 +501,6 @@ const first = apps[0];
   const themesUrl = new URL('/themes/catalog.json', location.href);
   const extrasUrl = new URL('/extras/catalog.json', location.href);
   let items: Item[] = [];
-  let filter = 'all';
 
   async function getJson(url: URL) {
     try {
@@ -621,10 +641,48 @@ const first = apps[0];
     return c;
   }
 
+  // Which app each kind of add-on belongs to, and the type filters shown for that app.
+  const APP_OF: Record<Item['kind'], string> = { theme: 'launcher', wallpaper: 'quartzink', overlay: 'quartzink', font: 'quartzink', soon: 'notes' };
+  const TYPES: Record<string, { id: string; label: string }[]> = {
+    quartzink: [
+      { id: 'all', label: 'All' },
+      { id: 'wallpaper', label: 'Wallpapers' },
+      { id: 'overlay', label: 'Sleep overlays' },
+      { id: 'font', label: 'Fonts' },
+    ],
+  };
+  let appFilter = 'all';
+  let typeFilter = 'all';
+
+  function renderTypes() {
+    const box = document.getElementById('types')!;
+    const types = TYPES[appFilter];
+    box.textContent = '';
+    box.hidden = !types;
+    if (!types) return;
+    types.forEach((t) => {
+      const count = t.id === 'all' ? items.filter((i) => APP_OF[i.kind] === appFilter).length : items.filter((i) => i.kind === t.id).length;
+      const b = el('button', 'pv-chip' + (t.id === typeFilter ? ' is-on' : ''));
+      b.append(document.createTextNode(t.label));
+      const n = el('span', 'pv-chip__n', String(count));
+      b.append(n);
+      b.addEventListener('click', () => {
+        typeFilter = t.id;
+        renderTypes();
+        render();
+      });
+      box.append(b);
+    });
+    if (!reduced) box.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+  }
+
   function render() {
     const shelf = document.getElementById('shelf')!;
     shelf.textContent = '';
-    const shown = items.filter((i) => filter === 'all' || i.kind === filter).slice(0, filter === 'all' ? 9 : 24);
+    const shown = items
+      .filter((i) => appFilter === 'all' || APP_OF[i.kind] === appFilter)
+      .filter((i) => typeFilter === 'all' || i.kind === typeFilter)
+      .slice(0, appFilter === 'all' ? 9 : 24);
     if (!shown.length) {
       shelf.append(el('p', 'pv-shelf__loading', 'Nothing here yet. New looks are added often.'));
       return;
@@ -636,10 +694,15 @@ const first = apps[0];
     });
   }
 
-  document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) =>
+  document.querySelectorAll<HTMLButtonElement>('[data-app-filter]').forEach((b) =>
     b.addEventListener('click', () => {
-      filter = b.dataset.filter!;
-      document.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('is-on', x === b));
+      appFilter = b.dataset.appFilter!;
+      typeFilter = 'all';
+      document.querySelectorAll<HTMLElement>('[data-app-filter]').forEach((x) => {
+        x.classList.toggle('is-on', x === b);
+        x.setAttribute('aria-selected', String(x === b));
+      });
+      renderTypes();
       render();
     }),
   );
@@ -829,7 +892,25 @@ const first = apps[0];
   .pv-dots span.on { background: var(--c); transform: scale(1.3); }
 
   /* Workshop */
-  .pv-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pv-wf { display: grid; gap: 0.9rem; margin: -0.6rem 0 2rem; }
+  .pv-apps { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .pv-apptab {
+    --c: #E3BB68;
+    display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.55rem 1.1rem 0.55rem 0.6rem;
+    border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 520; color: var(--text);
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--line);
+    transition: background 0.25s, box-shadow 0.25s, transform 0.25s;
+  }
+  .pv-apptab:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 70%, transparent); }
+  .pv-apptab.is-on { background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--c), 0 12px 30px -16px var(--c); }
+  .pv-apptab em { font-style: normal; font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: color-mix(in oklab, var(--c) 30%, transparent); color: color-mix(in oklab, var(--c) 40%, white); }
+  .pv-apptab__gem { position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #1B1F33, #05060C 70%); box-shadow: 0 0 0 2.5px #C99A45, 0 0 0 3.2px #FFF1C4; }
+  .pv-apptab__gem::after { content: ''; width: 0.95rem; height: 1.1rem; background: linear-gradient(150deg, rgb(255 255 255 / 0.5), transparent 50%), var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); transition: transform 0.3s cubic-bezier(.2,.8,.2,1.4); }
+  .pv-apptab__gem--all::after { background: conic-gradient(#FF4F7B, #FFB020, #1FD99A, #2FA8FF, #9D6BFF, #FF4F7B); }
+  .pv-apptab.is-on .pv-apptab__gem::after, .pv-apptab:hover .pv-apptab__gem::after { transform: scale(1.18); filter: drop-shadow(0 0 6px var(--c)); }
+  .pv-types { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-left: 0.4rem; }
+  .pv-types .pv-chip { --c: #C9D4EA; }
+  .pv-chip__n { margin-left: 0.45rem; font-size: 0.78rem; color: var(--muted); }
   .pv-chip { --c: #E3BB68; border: 0; cursor: pointer; font: inherit; font-size: 0.92rem; color: var(--text); padding: 0.5rem 0.95rem; border-radius: 999px; background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--line); transition: background 0.2s, box-shadow 0.2s; }
   .pv-chip em { font-style: normal; font-size: 0.75rem; margin-left: 0.35rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgb(157 107 255 / 0.25); color: #D6C3FF; }
   .pv-chip:hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 70%, transparent); }
