@@ -13,10 +13,12 @@ screenshotSlots: [phone, fold, tablet]
 features:
   - title: One library for everything
     text: EPUB, CBZ, CBR, CB7, ZIP, PDF and folders of images, sorted into Books, Comics, Manga and Manhwa, with each series kept together.
-  - title: Shelves with their own style
-    text: Make shelves for anything, and give each one its own header, background, books and buttons. Black and White to start, or build your own in the style editor.
+  - title: Shelves that show what matters
+    text: Each shelf opens with what you're reading on it, a widget for every series with View All, then everything else in one grid. Covers show how far along you are.
+  - title: A style for every shelf
+    text: Pick a background color or picture with blur and opacity, then the title bar, widget and button colors. Suggested colors come from the picture, and the page changes as you choose.
   - title: A Home you arrange
-    text: Recently Read, your Read List, shelf rows, goals and reading stats, in the order you choose. Hold Home to move things around.
+    text: Currently Reading with time left, Recently Read, your Read List, shelf buttons, goals and reading stats, in the order you choose. Hold Home to move things around.
   - title: Made for folding phones and tablets
     text: Unfold and the shelf sits beside large covers with each book's details. On a phone, one tap shows a book's cover and details before you open it.
   - title: Reading the way each type reads
