@@ -9,7 +9,28 @@ platforms: [phone, fold, tablet]
 repo: riseordie-85/QuartzLore
 download: apk
 minAndroid: '13'
-screenshotSlots: [phone, fold]
+screenshots:
+  - src: /screenshots/lore/home-phone.webp
+    alt: The home screen in yellow, with the last book listened to, the library shelf and the now-playing bar
+    device: phone
+  - src: /screenshots/lore/player-phone.webp
+    alt: The player in the gold of the book's cover, with the chapter scrub bar, time left at 1.5x and the big play button
+    device: phone
+  - src: /screenshots/lore/player-armada-phone.webp
+    alt: The player for another book, colored teal and green from its cover
+    device: phone
+  - src: /screenshots/lore/achievement-phone.webp
+    alt: A Mood Reader achievement banner sliding in over the player
+    device: phone
+  - src: /screenshots/lore/achievements-phone.webp
+    alt: The Achievements tab, with 7 of 56 unlocked and progress toward each book milestone
+    device: phone
+  - src: /screenshots/lore/settings-phone.webp
+    alt: Settings for the theme, colors, drop shadow, background blur and opacity, and the books folder
+    device: phone
+  - src: /screenshots/lore/player-unfolded.webp
+    alt: The player across an unfolded phone, with the cover on the left and the controls on the right
+    device: fold
 features:
   - title: Your folders become your library
     text: Every folder of audio files becomes a book. Author, series and book folders fill in the details, and Audiobookshelf metadata is read when it's there.
