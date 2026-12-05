@@ -53,7 +53,7 @@ const shots = await Promise.all(
     <div class="intro__text">
       <p class="crumb"><a href="/">Quartz</a> / {d.name.replace(/^Quartz\s*/, '') || d.name}</p>
       <div class="title">
-        <AppMark order={d.order} icon={d.icon} name={d.name} size={64} />
+        <AppMark order={d.order} icon={d.icon} name={d.name} size={64} core={d.core} />
         <h1>{d.name}</h1>
       </div>
       <p class="tagline">{d.tagline}</p>

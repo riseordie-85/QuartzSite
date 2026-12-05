@@ -1,16 +1,25 @@
 ---
 // The orbment: a brass ring with one socket per app. Each app is a gem slotted in,
 // joined to the center stone by Septium lines. Picking a gem charges its line and
-// recolors the center stone (and the page) with that app's Septium.
-interface Props {
-  apps: { id: string; name: string; gem: string; color: string }[];
+// recolors the center stone (and the page) with that app's Septium. The center stone is
+// Quartz Calibrator, which ties the apps together: picking it charges every line.
+interface Gem {
+  id: string;
+  name: string;
+  gem: string;
+  color: string;
 }
-const { apps } = Astro.props;
+interface Props {
+  apps: Gem[];
+  core?: Gem;
+}
+const { apps, core } = Astro.props;
 
 const C = 280;
 const R = 172;
+const step = 360 / Math.max(apps.length, 1);
 const slots = apps.map((app, i) => {
-  const a = ((-90 + i * 60) * Math.PI) / 180;
+  const a = ((-90 + i * step) * Math.PI) / 180;
   return { ...app, x: +(C + R * Math.cos(a)).toFixed(2), y: +(C + R * Math.sin(a)).toFixed(2), i };
 });
 
@@ -89,8 +98,20 @@ const hexPath = slots.map((s) => `${s.x},${s.y}`).join(' ');
       <line class="orb__spoke" data-spoke={s.id} x1={C} y1={C} x2={s.x} y2={s.y} style={`--c:${s.color}`} />
     ))}
 
-    <!-- Center stone -->
-    <g class="orb__core">
+    <!-- Center stone: Quartz Calibrator, when there is a core app -->
+    <g
+      class="orb__core"
+      {...(core
+        ? {
+            'data-slot': core.id,
+            'data-count': `gem:${core.id}`,
+            tabindex: '0',
+            role: 'button',
+            'aria-label': `${core.name}, ${core.gem}, at the core`,
+            style: `--c:${core.color}`,
+          }
+        : {})}
+    >
       <circle cx={C} cy={C} r="80" fill="url(#orb-well)" stroke="url(#orb-brass)" stroke-width="7" />
       <circle cx={C} cy={C} r="71" fill="none" stroke="#3B2A10" stroke-width="1.2" opacity="0.8" />
       <g class="orb__stone" transform={`translate(${C} ${C})`} filter="url(#orb-glow)">
@@ -180,6 +201,14 @@ const hexPath = slots.map((s) => `${s.x},${s.y}`).join(' ');
   }
 
   .orb__slot { cursor: pointer; outline: none; }
+  .orb__core[data-slot] { cursor: pointer; outline: none; }
+  .orb__core[data-slot] .orb__stone { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.4); transform-origin: center; }
+  .orb__core[data-slot]:hover .orb__stone,
+  .orb__core[data-slot]:focus-visible .orb__stone { transform: translate(280px, 280px) scale(1.08); }
+  /* Picked, the core shines brighter and its lines all run toward the sockets. */
+  .orb.is-core .orb__stone { animation-duration: 2s; }
+  .orb.is-core .orb__spoke.is-on { animation: orb-flow-out 0.9s linear infinite; }
+  @keyframes orb-flow-out { to { stroke-dashoffset: -32; } }
   .orb__halo { fill: var(--c); opacity: 0; transition: opacity 0.35s ease; filter: blur(10px); }
   .orb__gem { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.4); transform-box: fill-box; transform-origin: center; }
   .orb__slot:hover .orb__gem,

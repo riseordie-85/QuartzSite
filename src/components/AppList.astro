@@ -15,7 +15,7 @@ const { apps, compact = false } = Astro.props;
     apps.map((app) => (
       <li data-stone={app.data.stone} data-facet={app.data.order}>
         <a class="row" href={`/${app.id}/`}>
-          <AppMark order={app.data.order} icon={app.data.icon} name={app.data.name} size={compact ? 36 : 52} />
+          <AppMark order={app.data.order} icon={app.data.icon} name={app.data.name} size={compact ? 36 : 52} core={app.data.core} />
           <span class="name">{app.data.name}</span>
           {!compact && <span class="summary">{app.data.summary}</span>}
           <span class="meta">

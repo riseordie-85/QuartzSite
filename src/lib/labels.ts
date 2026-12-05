@@ -10,6 +10,9 @@ const platformName = {
   fold: 'folding phones',
   tablet: 'tablets',
   'e-reader': 'Xteink e-readers',
+  windows: 'Windows',
+  mac: 'Mac',
+  linux: 'Linux, including the Steam Deck',
 } as const;
 
 // ['phone', 'fold', 'tablet'] -> "For phones, folding phones and tablets"

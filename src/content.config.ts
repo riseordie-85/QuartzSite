@@ -13,18 +13,21 @@ const apps = defineCollection({
     summary: z.string(),
     status: z.enum(['released', 'beta', 'in-development', 'planned']),
     // Which stone color the app uses. Also decides which crystal facet it lights.
-    stone: z.enum(['rose', 'citrine', 'blue', 'amethyst', 'aventurine', 'clear']),
-    // Position in the app list and on the crystal (1–6).
+    // 'core' is the orbment's center stone: Quartz Calibrator, which ties the apps together.
+    stone: z.enum(['rose', 'citrine', 'blue', 'amethyst', 'aventurine', 'clear', 'topaz', 'core']),
+    // Position in the app list and on the crystal (1–7).
     order: z.number(),
-    platforms: z.array(z.enum(['phone', 'fold', 'tablet', 'e-reader'])).default([]),
+    // The center stone of the orbment rather than one of its sockets.
+    core: z.boolean().default(false),
+    platforms: z.array(z.enum(['phone', 'fold', 'tablet', 'e-reader', 'windows', 'mac', 'linux'])).default([]),
     // Public GitHub repo with the source code, as "owner/name". Shows a source link.
     // Leave it out for private repos, so visitors don't hit a 404.
     repo: z.string().optional(),
     // Public GitHub repo whose releases hold the downloads. Defaults to `repo`.
     // Use this when the code is private: publish releases to a public repo instead.
     releases: z.string().optional(),
-    // What the download box offers: an Android APK, a firmware file, or nothing yet.
-    download: z.enum(['apk', 'firmware', 'none']).default('none'),
+    // What the download box offers: an Android APK, a firmware file, a desktop app, or nothing yet.
+    download: z.enum(['apk', 'firmware', 'desktop', 'none']).default('none'),
     minAndroid: z.string().optional(),
     // Path under /public, e.g. /icons/notes.png. Falls back to a drawn Q mark.
     icon: z.string().optional(),

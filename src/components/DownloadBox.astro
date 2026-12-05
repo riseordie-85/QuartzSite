@@ -6,7 +6,7 @@ import { statusLabel } from '../lib/labels';
 interface Props {
   name: string;
   status: keyof typeof statusLabel;
-  kind: 'apk' | 'firmware' | 'none';
+  kind: 'apk' | 'firmware' | 'desktop' | 'none';
   repo?: string;
   minAndroid?: string;
   release: ReleaseInfo | null;
@@ -23,7 +23,24 @@ const date = release?.date.toLocaleDateString('en-US', { month: 'long', day: 'nu
 
 <aside class="dl" aria-labelledby="dl-title">
   {
-    release?.primary ? (
+    kind === 'desktop' && repoUrl ? (
+      <>
+        <h2 id="dl-title" class="dl__title">For your computer</h2>
+        <p class="dl__meta">Windows, Mac and Linux, including the Steam Deck. Free, and nothing installs outside its own folder.</p>
+        <a class="button dl__button" href={`${repoUrl}/archive/refs/heads/main.zip`} download data-count={`download:${countName}`}>
+          Download {name}
+        </a>
+        <ol class="dl__steps">
+          <li>Unzip it anywhere.</li>
+          <li>
+            Double-click <strong>Quartz Calibrator.bat</strong> on Windows or <strong>Quartz Calibrator.command</strong> on a
+            Mac. On Linux and the Steam Deck, run <strong>quartz-calibrator.sh</strong>.
+          </li>
+          <li>The first start sets itself up, which takes a few minutes. After that it opens straight away.</li>
+        </ol>
+        <a class="dl__more" href={repoUrl}>Source code and notes</a>
+      </>
+    ) : release?.primary ? (
       <>
         <h2 id="dl-title" class="dl__title">
           Version {release.version.replace(/^v/i, '')}
@@ -85,6 +102,8 @@ const date = release?.date.toLocaleDateString('en-US', { month: 'long', day: 'nu
 </aside>
 
 <style>
+  .dl__steps { margin: 1rem 0 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 0.4rem; }
+  .dl__steps strong { color: var(--text); font-weight: 600; }
   .dl {
     position: relative;
     padding: 1.75rem;

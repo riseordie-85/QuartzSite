@@ -27,9 +27,10 @@ function env(name: string): string | undefined {
 
 export function getLatestRelease(
   repo: string | undefined,
-  kind: 'apk' | 'firmware' | 'none',
+  kind: 'apk' | 'firmware' | 'desktop' | 'none',
 ): Promise<ReleaseInfo | null> {
-  if (!repo || kind === 'none') return Promise.resolve(null);
+  // Desktop apps download straight from their repository for now.
+  if (!repo || kind === 'none' || kind === 'desktop') return Promise.resolve(null);
   const key = `${repo}:${kind}`;
   if (!cache.has(key)) cache.set(key, load(repo, kind));
   return cache.get(key)!;

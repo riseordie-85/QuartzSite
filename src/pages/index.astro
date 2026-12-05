@@ -18,6 +18,9 @@ const GEMS: Record<string, { gem: string; color: string; light: string }> = {
   amethyst: { gem: 'Amethyst', color: '#9D6BFF', light: '#D6C3FF' },
   aventurine: { gem: 'Emerald', color: '#1FD99A', light: '#A8F4D7' },
   clear: { gem: 'Moonstone', color: '#C9D4EA', light: '#FFFFFF' },
+  topaz: { gem: 'Topaz', color: '#FF8A3D', light: '#FFCBA4' },
+  // The center stone: smoky quartz, for Quartz Calibrator, which ties the apps together.
+  core: { gem: 'Smoky Quartz', color: '#D9B07A', light: '#F5E3C6' },
 };
 
 const entries = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
@@ -73,6 +76,7 @@ const apps = await Promise.all(
       features,
       privacy: d.privacy[0] ?? 'No ads, no accounts and no tracking.',
       shots,
+      core: d.core,
     };
   }),
 );
@@ -84,8 +88,10 @@ const SOON: Record<string, { title: string; desc: string; art: string }> = {
   editor: { title: 'Themes', desc: 'Themes for the Quartz Editor workspace.', art: 'panels' },
   notes: { title: 'Templates and themes', desc: 'Notebook templates and themes you can import into Quartz Notes.', art: 'page' },
   reader: { title: 'Themes', desc: 'Shelf styles and themes for Quartz Reader.', art: 'shelf' },
+  lore: { title: 'Player themes', desc: 'Colors and backgrounds for the Quartz Lore player.', art: 'panels' },
 };
-const factoryApps = entries.map((e) => {
+// The Factory is for the apps in the sockets; Calibrator, at the core, has no add-ons of its own.
+const factoryApps = entries.filter((e) => !e.data.core).map((e) => {
   const a = gemOf(e.id);
   return { id: e.id, name: a.name, color: a.color, soon: !!SOON[e.id], repo: e.data.repo ?? null, ...(SOON[e.id] ?? {}) };
 });
@@ -157,7 +163,10 @@ const factoryApps = entries.map((e) => {
           </ul>
         </div>
         <div class="pv-hero__orb">
-          <Orbment apps={apps.map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color }))} />
+          <Orbment
+            apps={apps.filter((a) => !a.core).map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color }))}
+            core={apps.filter((a) => a.core).map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color }))[0]}
+          />
           <p class="pv-readout" aria-live="polite">
             <span class="pv-readout__gem" data-readout-gem>{first.gem}</span>
             <span class="pv-readout__name" data-readout-name>{first.name}</span>
@@ -170,7 +179,7 @@ const factoryApps = entries.map((e) => {
       <section class="pv-section pv-wrap" id="suite" aria-labelledby="suite-title">
         <div class="pv-head" data-reveal>
           <h2 id="suite-title" class="pv-h2">The suite</h2>
-          <p>Six apps, each with its own gem. Pick one to see it up close.</p>
+          <p>Seven apps, each with its own gem, and Quartz Calibrator at the core. Pick one to see it up close.</p>
         </div>
 
         <div class="pv-slots" role="tablist" aria-label="Quartz apps" data-reveal>
@@ -309,7 +318,7 @@ const factoryApps = entries.map((e) => {
         <div class="pv-promises">
           {[
             { c: '#FF4F7B', t: 'The code is public', d: 'Every Quartz app is open source on GitHub. Read exactly what it does, or build it yourself.', href: 'https://github.com/riseordie-85', link: 'See the code', count: 'proof:code' },
-            { c: '#FFB020', t: "Some can't go online at all", d: "Quartz Gallery and Quartz Editor are built without internet access, so your photos can't leave through them, even by accident.", href: '/gallery/', link: 'See Quartz Gallery', count: 'proof:offline' },
+            { c: '#FFB020', t: "Some can't go online at all", d: "Quartz Gallery, Quartz Editor and Quartz Lore are built without internet access, so your photos and books can't leave through them, even by accident.", href: '/gallery/', link: 'See Quartz Gallery', count: 'proof:offline' },
             { c: '#1FD99A', t: 'Sync goes where you say', d: "Quartz Notes syncs only through a server you run yourself. There's no Quartz cloud to send your notes to.", href: '/notes/', link: 'See Quartz Notes', count: 'proof:sync' },
             { c: '#9D6BFF', t: "This site counts, but doesn't track", d: 'A few anonymous daily totals, kept on my own server. No cookies, no addresses and no outside scripts.', href: '/counts/', link: "Read what's counted", count: 'proof:counts' },
           ].map((p, i) => (
@@ -344,13 +353,13 @@ const factoryApps = entries.map((e) => {
     <div class="pv-toasts" id="toasts" aria-live="polite"></div>
 
     <script type="application/json" id="factory-data" set:html={JSON.stringify(factoryApps)} />
-    <script type="application/json" id="apps-data" set:html={JSON.stringify(apps.map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color, light: a.light, tagline: a.tagline })))} />
+    <script type="application/json" id="apps-data" set:html={JSON.stringify(apps.map((a) => ({ id: a.id, name: a.name, gem: a.gem, color: a.color, light: a.light, tagline: a.tagline, core: a.core })))} />
     <Counter />
   </body>
 </html>
 
 <script>
-  type App = { id: string; name: string; gem: string; color: string; light: string; tagline: string };
+  type App = { id: string; name: string; gem: string; color: string; light: string; tagline: string; core?: boolean };
   const apps: App[] = JSON.parse(document.getElementById('apps-data')!.textContent || '[]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.body;
@@ -385,7 +394,9 @@ const factoryApps = entries.map((e) => {
     if (!trying) setSeptium(app.color, app.light);
 
     orb.querySelectorAll('[data-slot]').forEach((s) => s.classList.toggle('is-on', s.getAttribute('data-slot') === id));
-    orb.querySelectorAll('[data-spoke]').forEach((s) => s.classList.toggle('is-on', s.getAttribute('data-spoke') === id));
+    // The core feeds every socket, so picking it charges every line.
+    orb.querySelectorAll('[data-spoke]').forEach((s) => s.classList.toggle('is-on', !!app.core || s.getAttribute('data-spoke') === id));
+    orb.classList.toggle('is-core', !!app.core);
     document.querySelector('[data-readout-gem]')!.textContent = app.gem + ' Septium';
     document.querySelector('[data-readout-name]')!.textContent = app.name;
     document.querySelector('[data-readout-tag]')!.textContent = app.tagline;
@@ -401,7 +412,7 @@ const factoryApps = entries.map((e) => {
         p.hidden = true;
       }
     });
-    if (opts.from === 'orb') toast(`${app.name} slotted in`, app.color);
+    if (opts.from === 'orb') toast(app.core ? `${app.name} at the core` : `${app.name} slotted in`, app.color);
   }
 
   // Auto-cycle the orbment until someone picks a gem themselves.

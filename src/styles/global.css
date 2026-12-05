@@ -16,6 +16,9 @@
   --amethyst: #b39cf0;
   --aventurine: #8ed1a8;
   --clear: #e6e2d8;
+  --topaz: #f6a96c;
+  /* The orbment's center stone, for Quartz Calibrator: smoky quartz, lit. */
+  --core: #dcc7a4;
 
   --stone: var(--amethyst);
 
@@ -42,6 +45,8 @@
 [data-stone='amethyst'] { --stone: var(--amethyst); }
 [data-stone='aventurine'] { --stone: var(--aventurine); }
 [data-stone='clear'] { --stone: var(--clear); }
+[data-stone='topaz'] { --stone: var(--topaz); }
+[data-stone='core'] { --stone: var(--core); }
 
 *,
 *::before,

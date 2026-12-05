@@ -1,4 +1,4 @@
-// Geometry for the Quartz crystal: a quartz point with six facets, one per app.
+// Geometry for the Quartz crystal: a quartz point with a facet per app, and a short base for the seventh.
 // Facet numbers match each app's `order` field.
 
 type Pt = [number, number];
@@ -12,6 +12,7 @@ const bL: Pt = [168, 478];
 const bCL: Pt = [228, 512];
 const bCR: Pt = [308, 506];
 const bR: Pt = [358, 468];
+const bTip: Pt = [266, 552];
 
 export interface Facet {
   n: number;
@@ -27,6 +28,8 @@ export const facets: Facet[] = [
   { n: 4, points: [sL, sCL, bCL, bL], rest: 0.68 },
   { n: 5, points: [sCL, sCR, bCR, bCL], rest: 0.85 },
   { n: 6, points: [sCR, sR, bR, bCR], rest: 0.55 },
+  // The base, where real quartz often comes to a second, blunter point.
+  { n: 7, points: [bL, bCL, bCR, bR, bTip], rest: 0.6 },
 ];
 
 export const toPoints = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
@@ -44,4 +47,4 @@ export const rayEnds: Pt[] = [
 
 export const viewBox = '0 0 640 540';
 // A tighter box that holds only the crystal, for small marks.
-export const markViewBox = '150 20 226 504';
+export const markViewBox = '138 16 250 548';

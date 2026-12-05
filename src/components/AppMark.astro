@@ -1,6 +1,6 @@
 ---
 // An app's icon. Uses the app's own icon if one is set,
-// otherwise draws the Quartz crystal with that app's facet lit.
+// otherwise draws the Quartz crystal with that app's facet lit, or every facet for the core.
 import { facets, toPoints, markViewBox } from '../lib/crystal';
 
 interface Props {
@@ -8,8 +8,9 @@ interface Props {
   icon?: string;
   name: string;
   size?: number;
+  core?: boolean;
 }
-const { order, icon, name, size = 48 } = Astro.props;
+const { order, icon, name, size = 48, core = false } = Astro.props;
 ---
 
 {
@@ -20,7 +21,7 @@ const { order, icon, name, size = 48 } = Astro.props;
       {facets.map((f) => (
         <polygon
           points={toPoints(f.points)}
-          class={f.n === order ? 'lit' : 'unlit'}
+          class={core || f.n === order ? 'lit' : 'unlit'}
         />
       ))}
     </svg>
