@@ -6,6 +6,7 @@ import Base from '../layouts/Base.astro';
 import AppMark from '../components/AppMark.astro';
 import AppList from '../components/AppList.astro';
 import DownloadBox from '../components/DownloadBox.astro';
+import Callout from '../components/Callout.astro';
 import { getLatestRelease } from '../lib/github';
 import { statusLabel, platformText } from '../lib/labels';
 import sharp from 'sharp';
@@ -114,6 +115,8 @@ const shots = await Promise.all(
     )
   }
 
+  {d.callout && <Callout {...d.callout} />}
+
   {
     d.features.length > 0 && (
       <section class="section wrap" aria-labelledby="features-title">
@@ -124,7 +127,7 @@ const shots = await Promise.all(
           {ready.map((f) => (
             <div class="feature">
               <h3>{f.title}</h3>
-              <p>{f.text}</p>
+              <p set:html={inline(f.text)} />
             </div>
           ))}
         </div>
@@ -135,7 +138,7 @@ const shots = await Promise.all(
               {planned.map((f) => (
                 <div class="feature">
                   <h3>{f.title}</h3>
-                  <p>{f.text}</p>
+                  <p set:html={inline(f.text)} />
                 </div>
               ))}
             </div>
@@ -147,7 +150,7 @@ const shots = await Promise.all(
 
   {
     d.guide && (
-      <section class="section wrap" aria-labelledby="guide-title">
+      <section class="section wrap" id="how-to" aria-labelledby="guide-title">
         <div class="section__head">
           <h2 id="guide-title">{d.guide.title}</h2>
         </div>
@@ -337,6 +340,7 @@ const shots = await Promise.all(
   }
   .feature { border-top: 2px solid var(--stone); padding-top: 1rem; }
   .feature p { margin-top: 0.5rem; color: var(--muted); max-width: 38ch; }
+  .feature p :global(a) { color: var(--text); }
   .planned-title { margin: 3.5rem 0 1.5rem; color: var(--muted); font-weight: 400; }
   .features--planned .feature { border-top: 2px dashed var(--line-strong); }
   .features--planned h3 { font-weight: 420; }

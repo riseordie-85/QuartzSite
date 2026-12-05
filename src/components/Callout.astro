@@ -1,0 +1,65 @@
+---
+// A highlighted panel on an app page that points somewhere else, like Read-Along's link to
+// Quartz Calibrator. Text can use **bold** and [links](url).
+import { marked } from 'marked';
+import readAlong from '../assets/read-along.svg?raw';
+
+interface Props {
+  title: string;
+  text: string;
+  icon?: 'read-along';
+  links: { label: string; href: string; primary?: boolean }[];
+}
+const { title, text, icon, links } = Astro.props;
+const icons = { 'read-along': readAlong };
+---
+
+<section class="callout wrap" aria-labelledby="callout-title">
+  <div class="callout__panel">
+    {icon && <div class="callout__icon" aria-hidden="true" set:html={icons[icon]} />}
+    <div class="callout__body">
+      <h2 id="callout-title">{title}</h2>
+      <p set:html={marked.parseInline(text) as string} />
+      <div class="callout__links">
+        {links.map((l) => (
+          <a class={l.primary ? 'button' : 'button button--quiet'} href={l.href}>{l.label}</a>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .callout { margin-top: clamp(3rem, 6vw, 5rem); }
+  .callout__panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.5rem 2rem;
+    align-items: start;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border-radius: 1.75rem;
+    border: 1px solid color-mix(in srgb, var(--stone) 35%, transparent);
+    background:
+      radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--stone) 16%, transparent), transparent 60%),
+      color-mix(in srgb, var(--stone) 4%, transparent);
+  }
+  .callout__icon {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 1.4rem;
+    background: var(--stone);
+    color: var(--smoky-deep);
+  }
+  .callout__icon :global(svg) { width: 2.9rem; height: 2.9rem; }
+  .callout__body h2 { margin: 0; }
+  .callout__body p { margin-top: 0.75rem; color: var(--muted); max-width: 62ch; }
+  .callout__body p :global(a) { color: var(--text); }
+  .callout__links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.4rem; }
+  @media (max-width: 40rem) {
+    .callout__panel { grid-template-columns: minmax(0, 1fr); }
+    .callout__icon { width: 3.5rem; height: 3.5rem; border-radius: 1.1rem; }
+    .callout__icon :global(svg) { width: 2.2rem; height: 2.2rem; }
+  }
+</style>

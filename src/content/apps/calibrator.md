@@ -37,7 +37,7 @@ guide:
     - title: Put the map beside the book
       text: It's saved next to the EPUB as a `.readalong.json` named after it. Copy it to your phone, into the same folder as the EPUB in Quartz Reader's library folder.
     - title: Read along
-      text: Open the book in Quartz Reader and tap **Read-Along** beside the timeline. Quartz Lore starts playing, Reader says it's following sentence by sentence, and each sentence lights up as it's read.
+      text: Open the book in Quartz Reader and tap the **Read-Along** button beside the timeline. Quartz Lore starts playing, Reader says it's following sentence by sentence, and each sentence lights up as it's read.
   notes:
     - Read-Along needs Quartz Reader and Quartz Lore both installed from this site, and the audiobook in Lore's library.
     - To jump the audiobook somewhere else, select a sentence while reading along and choose **Listen from here**.

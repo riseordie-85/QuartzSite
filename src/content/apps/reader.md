@@ -46,6 +46,18 @@ screenshots:
   - src: /screenshots/reader/reading-unfolded.webp
     alt: A novel open as two columns across an unfolded phone, on a warm paper color
     device: fold
+callout:
+  title: Read along with Quartz Lore
+  icon: read-along
+  text: Tap the **Read-Along** button on a book whose audiobook is in [Quartz Lore](/lore/), and Lore plays from the page you're on, with its player beside the page and pages that turn with the narration. Add a map from Quartz Calibrator, a free app for your computer, and every sentence lights up as it's read.
+  links:
+    - label: Get Quartz Calibrator
+      href: /calibrator/
+      primary: true
+    - label: How to make a map
+      href: /calibrator/#how-to
+    - label: Quartz Lore
+      href: /lore/
 features:
   - title: One library for everything
     text: EPUB, CBZ, CBR, CB7, ZIP, PDF and folders of images, sorted into Books, Comics, Manga and Manhwa, with each series kept together.
@@ -62,7 +74,7 @@ features:
   - title: Stats, goals and achievements
     text: Reading time, streaks, reading days, finished books by month and type, goals, achievements, monthly recaps and a Year in Review.
   - title: Read along with Quartz Lore
-    text: Play the audiobook from the page you're on, with Lore's player beside the page and pages that turn with the narration. With a map from Quartz Calibrator, the sentence being read is highlighted as you go.
+    text: Play the audiobook from the page you're on, with Lore's player beside the page and pages that turn with the narration. With a map from [Quartz Calibrator](/calibrator/), the sentence being read is highlighted as you go.
   - title: Syncs with your e-reader
     text: Native CrossPoint and KOReader progress sync, highlights and notes shared with CrossPoint devices, and history brought in from QuartzInk or Goodreads.
   - title: Converting MOBI, AZW and PDF to EPUB

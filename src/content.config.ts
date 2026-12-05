@@ -75,6 +75,16 @@ const apps = defineCollection({
       .default([]),
     // Screenshot slots to show as placeholders until real ones are added.
     screenshotSlots: z.array(z.enum(['phone', 'fold', 'tablet'])).default([]),
+    // A highlighted panel after the screenshots that points somewhere else, like Read-Along's
+    // link to Quartz Calibrator. Text can use **bold** and [links](url).
+    callout: z
+      .object({
+        title: z.string(),
+        text: z.string(),
+        icon: z.enum(['read-along']).optional(),
+        links: z.array(z.object({ label: z.string(), href: z.string(), primary: z.boolean().default(false) })),
+      })
+      .optional(),
     // A step-by-step guide shown after the features, e.g. how to make a Read-Along map.
     // Steps and notes can use **bold** and [links](url).
     guide: z

@@ -31,6 +31,18 @@ screenshots:
   - src: /screenshots/lore/player-unfolded.webp
     alt: The player across an unfolded phone, with the cover on the left and the controls on the right
     device: fold
+callout:
+  title: Read along with Quartz Reader
+  icon: read-along
+  text: Open the ebook in [Quartz Reader](/reader/) and tap the **Read-Along** button, and Lore plays from the page you're on, with its player beside the page in the audiobook's colors. Add a map from Quartz Calibrator, a free app for your computer, and every sentence lights up as it's read.
+  links:
+    - label: Get Quartz Calibrator
+      href: /calibrator/
+      primary: true
+    - label: How to make a map
+      href: /calibrator/#how-to
+    - label: Quartz Reader
+      href: /reader/
 features:
   - title: Your folders become your library
     text: Every folder of audio files becomes a book. Author, series and book folders fill in the details, and Audiobookshelf metadata is read when it's there.
@@ -41,7 +53,7 @@ features:
   - title: A sleep timer you can use in the dark
     text: Minutes or the end of the chapter, with a gentle fade out. Shake the phone to add five more minutes without looking.
   - title: Read along with Quartz Reader
-    text: Quartz Reader plays the audiobook from the page you're on, with Lore's player beside the page and pages that turn with the narration. With a map from Quartz Calibrator, each sentence is highlighted as it's read.
+    text: Quartz Reader plays the audiobook from the page you're on, with Lore's player beside the page and pages that turn with the narration. With a map from [Quartz Calibrator](/calibrator/), each sentence is highlighted as it's read.
   - title: Achievements, counted on the phone
     text: 56 achievements worked out from a private listening log, with share cards when one unlocks.
   - title: Audiobookshelf servers
