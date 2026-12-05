@@ -9,7 +9,43 @@ platforms: [phone, fold, tablet]
 repo: riseordie-85/QuartzReader
 download: apk
 minAndroid: '13'
-screenshotSlots: [phone, fold, tablet]
+screenshots:
+  - src: /screenshots/reader/read-along-unfolded.webp
+    alt: Two pages of a novel on an unfolded phone with Quartz Lore's player down the right side, and the sentence being read highlighted
+    device: fold
+  - src: /screenshots/reader/home-phone.webp
+    alt: Home in gold, with reading goals, the book being read, recently read covers and the four shelves
+    device: phone
+  - src: /screenshots/reader/read-along-phone.webp
+    alt: Read-Along on a phone, with the page in a rounded card above the player and the spoken sentence highlighted
+    device: phone
+  - src: /screenshots/reader/books-unfolded.webp
+    alt: The Books shelf on an unfolded phone, with series rows on the left and the chosen book's cover and details on the right
+    device: fold
+  - src: /screenshots/reader/comics-phone.webp
+    alt: The Comics shelf over a comic-panel background, with the issue being read and a row for each series
+    device: phone
+  - src: /screenshots/reader/manga-phone.webp
+    alt: The Manga shelf in black over an ink-sketch background, with the volume being read and series rows
+    device: phone
+  - src: /screenshots/reader/books-phone.webp
+    alt: The Books shelf over a crystal sketch background, with the book being read and a row for each series
+    device: phone
+  - src: /screenshots/reader/library-phone.webp
+    alt: The whole library in one grid of covers, under the book being read
+    device: phone
+  - src: /screenshots/reader/shelf-style-phone.webp
+    alt: Styling a shelf, with a live preview above a row of starting styles and the background settings
+    device: phone
+  - src: /screenshots/reader/stats-phone.webp
+    alt: Your Reading, with time read today, this week and this year, the streak, and progress on each goal
+    device: phone
+  - src: /screenshots/reader/home-progress-phone.webp
+    alt: Further down Home, the reading days grid with the best streak, and achievements unlocked so far
+    device: phone
+  - src: /screenshots/reader/reading-unfolded.webp
+    alt: A novel open as two columns across an unfolded phone, on a warm paper color
+    device: fold
 features:
   - title: One library for everything
     text: EPUB, CBZ, CBR, CB7, ZIP, PDF and folders of images, sorted into Books, Comics, Manga and Manhwa, with each series kept together.
