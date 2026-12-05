@@ -21,6 +21,28 @@ features:
   - title: Sync, fonts and themes
     text: Moving reading data between the Quartz apps, installing fonts and themes, and setting up QuartzInk e-readers.
     planned: true
+guide:
+  title: How to make a Read-Along map
+  steps:
+    - title: Start with a matching pair
+      text: The EPUB you read in Quartz Reader and the audiobook you play in Quartz Lore, of the same book and edition. An abridged audiobook, or a different edition of the ebook, won't line up.
+    - title: Choose the ebook
+      text: Drop the EPUB on the **Ebook** box, or click **Choose EPUB**. Its cover and title show up when it's read.
+    - title: Choose the audiobook
+      text: Drop its folder, or its one file, on the **Audiobook** box. Use the same files Quartz Lore plays, in M4B, M4A, MP3, AAC, OGG, Opus, FLAC, WAV, WMA or MKA.
+    - title: Calibrate
+      text: Click **Calibrate**. The first time, it fetches its speech model. An 11-hour book takes about 10 minutes on a graphics card, and longer on the processor. You can keep using your computer, or cancel at any time.
+    - title: Check the result
+      text: It shows how many sentences it timed and how much of the narration matched the book. A low match usually means the ebook and audiobook are different editions.
+    - title: Put the map beside the book
+      text: It's saved next to the EPUB as a `.readalong.json` named after it. Copy it to your phone, into the same folder as the EPUB in Quartz Reader's library folder.
+    - title: Read along
+      text: Open the book in Quartz Reader and tap **Read-Along** beside the timeline. Quartz Lore starts playing, Reader says it's following sentence by sentence, and each sentence lights up as it's read.
+  notes:
+    - Read-Along needs Quartz Reader and Quartz Lore both installed from this site, and the audiobook in Lore's library.
+    - To jump the audiobook somewhere else, select a sentence while reading along and choose **Listen from here**.
+    - Running the same book again, say with a corrected EPUB, takes seconds, since Calibrator remembers what it heard.
+    - Copy-protected audiobooks, like Audible's AAX files, can't be read.
 privacy:
   - Runs entirely on your computer. Your books and audiobooks are never uploaded.
   - The only downloads are its own parts, the first time it starts.

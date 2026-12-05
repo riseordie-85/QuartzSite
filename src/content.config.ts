@@ -75,6 +75,15 @@ const apps = defineCollection({
       .default([]),
     // Screenshot slots to show as placeholders until real ones are added.
     screenshotSlots: z.array(z.enum(['phone', 'fold', 'tablet'])).default([]),
+    // A step-by-step guide shown after the features, e.g. how to make a Read-Along map.
+    // Steps and notes can use **bold** and [links](url).
+    guide: z
+      .object({
+        title: z.string(),
+        steps: z.array(z.object({ title: z.string(), text: z.string() })),
+        notes: z.array(z.string()).default([]),
+      })
+      .optional(),
     support: z
       .object({
         kofi: z.string().optional(),
