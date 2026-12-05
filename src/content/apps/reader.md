@@ -25,6 +25,8 @@ features:
     text: EPUBs with screen-tuned fonts, highlights, notes and bookmarks. Comics page by page or in spreads, manga right to left, and manhwa as one long strip.
   - title: Stats, goals and achievements
     text: Reading time, streaks, reading days, finished books by month and type, goals, achievements, monthly recaps and a Year in Review.
+  - title: Read along with Quartz Lore
+    text: Play the audiobook from the page you're on, with Lore's player beside the page and pages that turn with the narration. With a map from Quartz Calibrator, the sentence being read is highlighted as you go.
   - title: Syncs with your e-reader
     text: Native CrossPoint and KOReader progress sync, highlights and notes shared with CrossPoint devices, and history brought in from QuartzInk or Goodreads.
   - title: Converting MOBI, AZW and PDF to EPUB
